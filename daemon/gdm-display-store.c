@@ -242,19 +242,19 @@ void
 gdm_display_store_add (GdmDisplayStore *store,
                        GdmDisplay      *display)
 {
-    char *id;
+    const char *id;
     StoredDisplay *stored_display;
 
     g_return_if_fail (GDM_IS_DISPLAY_STORE (store));
     g_return_if_fail (display != NULL);
 
-    gdm_display_get_id (display, &id, NULL);
+    id = gdm_display_get_id (display);
 
     g_debug ("GdmDisplayStore: Adding display %s to store", id);
 
     stored_display = stored_display_new (store, display);
     g_hash_table_insert (store->displays,
-                         id,
+                         g_strdup (id),
                          stored_display);
 
     g_signal_emit (G_OBJECT (store),

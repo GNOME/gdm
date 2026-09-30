@@ -191,7 +191,7 @@ on_display_exported (GdmDisplay            *display,
                      GParamSpec            *pspec,
                      PendingCreateDisplay  *pending)
 {
-    g_autofree char *id = NULL;
+    const char *id;
 
     if (!gdm_display_is_exported (display)) {
         return;
@@ -200,7 +200,7 @@ on_display_exported (GdmDisplay            *display,
     g_signal_handlers_disconnect_by_func (display, on_display_exported, pending);
     g_object_weak_unref (G_OBJECT (display), on_display_disposed, pending);
 
-    gdm_display_get_id (display, &id, NULL);
+    id = gdm_display_get_id (display);
     g_dbus_method_invocation_return_value (pending->invocation,
                                            g_variant_new ("(o)", id));
     pending_create_display_free (pending);
@@ -214,9 +214,9 @@ complete_invocation_when_exported (GdmRemoteDisplayFactory *factory,
     PendingCreateDisplay *pending;
 
     if (gdm_display_is_exported (display)) {
-        g_autofree char *id = NULL;
+        const char *id;
 
-        gdm_display_get_id (display, &id, NULL);
+        id = gdm_display_get_id (display);
         g_dbus_method_invocation_return_value (invocation, g_variant_new ("(o)", id));
         return;
     }
@@ -277,9 +277,9 @@ handle_create_display (GdmDBusRemoteDisplayFactory *skeleton,
     if (remote_id != NULL) {
         complete_invocation_when_exported (factory, display, invocation);
     } else {
-        g_autofree char *id = NULL;
+        const char *id;
 
-        gdm_display_get_id (display, &id, NULL);
+        id = gdm_display_get_id (display);
         gdm_dbus_remote_display_factory_complete_create_display (skeleton, invocation, id);
     }
 

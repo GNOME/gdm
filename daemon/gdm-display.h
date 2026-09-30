@@ -85,9 +85,7 @@ void gdm_display_unexport (GdmDisplay               *display,
 gboolean gdm_display_is_exported (GdmDisplay *display);
 
 /* exported to bus */
-gboolean gdm_display_get_id (GdmDisplay  *display,
-                             char       **id,
-                             GError     **error);
+const char * gdm_display_get_id (GdmDisplay *display);
 
 gboolean gdm_display_get_remote_hostname (GdmDisplay  *display,
                                           char       **hostname,

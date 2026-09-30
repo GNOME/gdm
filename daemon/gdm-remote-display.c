@@ -92,9 +92,9 @@ static void
 on_pending_export_timeout (gpointer user_data)
 {
     GdmRemoteDisplay *self = GDM_REMOTE_DISPLAY (user_data);
-    g_autofree char *id = NULL;
+    const char *id;
 
-    gdm_display_get_id (GDM_DISPLAY (self), &id, NULL);
+    id = gdm_display_get_id (GDM_DISPLAY (self));
 
     g_debug ("Timeout waiting for session-id to be set on remote display %s, "
              "exporting anyway", id);

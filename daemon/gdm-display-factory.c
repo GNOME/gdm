@@ -271,9 +271,9 @@ gdm_display_factory_destroy_display (GdmDisplay  *display,
     owned_display = g_object_ref (display);
     session_id = gdm_display_get_session_id (display);
     if (session_id == NULL) {
-        g_autofree char *id = NULL;
+        const char *id;
 
-        gdm_display_get_id (display, &id, NULL);
+        id = gdm_display_get_id (display);
         g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
                      "Display %s has no session to terminate", id);
         return FALSE;

@@ -379,21 +379,15 @@ gdm_display_unmanage (GdmDisplay *self)
     return TRUE;
 }
 
-gboolean
-gdm_display_get_id (GdmDisplay  *self,
-                    char       **id,
-                    GError     **error)
+const char *
+gdm_display_get_id (GdmDisplay *self)
 {
     GdmDisplayPrivate *priv;
 
-    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), NULL);
 
     priv = gdm_display_get_instance_private (self);
-    if (id != NULL) {
-        *id = g_strdup (priv->id);
-    }
-
-    return TRUE;
+    return priv->id;
 }
 
 gboolean
@@ -686,9 +680,9 @@ handle_get_id (GdmDBusDisplay        *skeleton,
                GDBusMethodInvocation *invocation,
                GdmDisplay            *self)
 {
-    g_autofree char *id = NULL;
+    const char *id;
 
-    gdm_display_get_id (self, &id, NULL);
+    id = gdm_display_get_id (self);
 
     gdm_dbus_display_complete_get_id (skeleton, invocation, id);
 

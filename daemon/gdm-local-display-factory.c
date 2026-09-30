@@ -205,13 +205,8 @@ gdm_local_display_factory_create_display (GdmLocalDisplayFactory  *factory,
         return FALSE;
     }
 
-    if (!gdm_display_get_id (display, id, NULL)) {
-        g_set_error_literal (error,
-                             GDM_DISPLAY_ERROR,
-                             GDM_DISPLAY_ERROR_GENERAL,
-                             "Failed getting display id");
-        gdm_display_unmanage (display);
-        return FALSE;
+    if (id != NULL) {
+        *id = g_strdup (gdm_display_get_id (display));
     }
 
     return TRUE;
