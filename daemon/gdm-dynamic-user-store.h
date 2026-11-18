@@ -31,26 +31,26 @@ G_DECLARE_FINAL_TYPE (GdmDynamicUserStore, gdm_dynamic_user_store, GDM, DYNAMIC_
 
 typedef enum
 {
-  GDM_DYNAMIC_USER_STORE_ERROR_NO_FREE_UID,
-  GDM_DYNAMIC_USER_STORE_ERROR_NO_SUCH_GROUP,
+    GDM_DYNAMIC_USER_STORE_ERROR_NO_FREE_UID,
+    GDM_DYNAMIC_USER_STORE_ERROR_NO_SUCH_GROUP,
 } GdmDynamicUserStoreError;
 
 #define GDM_DYNAMIC_USER_STORE_ERROR (gdm_dynamic_user_store_error_quark ())
 
-GQuark               gdm_dynamic_user_store_error_quark (void);
+GQuark gdm_dynamic_user_store_error_quark (void);
 
-GdmDynamicUserStore *gdm_dynamic_user_store_new         (void);
+GdmDynamicUserStore * gdm_dynamic_user_store_new (void);
 
-gboolean             gdm_dynamic_user_store_create      (GdmDynamicUserStore  *store,
-                                                         const char           *preferred_username,
-                                                         const char           *display_name,
-                                                         const char           *member_of,
-                                                         char                **ret_username,
-                                                         uid_t                *ret_uid,
-                                                         char                **ret_home,
-                                                         GError              **error);
+gboolean gdm_dynamic_user_store_create (GdmDynamicUserStore  *store,
+                                        const char           *preferred_username,
+                                        const char           *display_name,
+                                        const char           *member_of,
+                                        char                **ret_username,
+                                        uid_t                *ret_uid,
+                                        char                **ret_home,
+                                        GError              **error);
 
-void                 gdm_dynamic_user_store_remove      (GdmDynamicUserStore *store,
-                                                         uid_t                uid);
+void gdm_dynamic_user_store_remove (GdmDynamicUserStore *store,
+                                    uid_t                uid);
 
 G_END_DECLS

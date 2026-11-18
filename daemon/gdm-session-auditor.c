@@ -36,30 +36,29 @@
 
 typedef struct _GdmSessionAuditorPrivate
 {
-        char *username;
-        char *hostname;
-        char *display_device;
+    char *username;
+    char *hostname;
+    char *display_device;
 } GdmSessionAuditorPrivate;
 
 static void gdm_session_auditor_finalize (GObject *object);
-static void gdm_session_auditor_class_install_properties (GdmSessionAuditorClass *
-                                              auditor_class);
+static void gdm_session_auditor_class_install_properties (GdmSessionAuditorClass *auditor_class);
 
 static void gdm_session_auditor_set_property (GObject      *object,
                                               guint         prop_id,
                                               const GValue *value,
                                               GParamSpec   *pspec);
-static void gdm_session_auditor_get_property (GObject      *object,
-                                              guint         prop_id,
-                                              GValue       *value,
-                                              GParamSpec   *pspec);
+static void gdm_session_auditor_get_property (GObject    *object,
+                                              guint       prop_id,
+                                              GValue     *value,
+                                              GParamSpec *pspec);
 
 enum {
-        PROP_0 = 0,
-        PROP_USERNAME,
-        PROP_HOSTNAME,
-        PROP_DISPLAY_DEVICE,
-        N_PROPS
+    PROP_0 = 0,
+    PROP_USERNAME,
+    PROP_HOSTNAME,
+    PROP_DISPLAY_DEVICE,
+    N_PROPS
 };
 
 static GParamSpec *props[N_PROPS] = { NULL, };
@@ -69,40 +68,40 @@ G_DEFINE_TYPE_WITH_PRIVATE (GdmSessionAuditor, gdm_session_auditor, G_TYPE_OBJEC
 static void
 gdm_session_auditor_class_init (GdmSessionAuditorClass *auditor_class)
 {
-        GObjectClass *object_class;
+    GObjectClass *object_class;
 
-        object_class = G_OBJECT_CLASS (auditor_class);
+    object_class = G_OBJECT_CLASS (auditor_class);
 
-        object_class->finalize = gdm_session_auditor_finalize;
+    object_class->finalize = gdm_session_auditor_finalize;
 
-        gdm_session_auditor_class_install_properties (auditor_class);
+    gdm_session_auditor_class_install_properties (auditor_class);
 }
 
 static void
 gdm_session_auditor_class_install_properties (GdmSessionAuditorClass *auditor_class)
 {
-        GObjectClass *object_class;
+    GObjectClass *object_class;
 
-        object_class = G_OBJECT_CLASS (auditor_class);
-        object_class->set_property = gdm_session_auditor_set_property;
-        object_class->get_property = gdm_session_auditor_get_property;
+    object_class = G_OBJECT_CLASS (auditor_class);
+    object_class->set_property = gdm_session_auditor_set_property;
+    object_class->get_property = gdm_session_auditor_get_property;
 
-        props[PROP_USERNAME] = g_param_spec_string ("username",
-                                                    NULL, NULL,
-                                                    NULL,
-                                                    G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
+    props[PROP_USERNAME] = g_param_spec_string ("username",
+                                                NULL, NULL,
+                                                NULL,
+                                                G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
 
-        props[PROP_HOSTNAME] = g_param_spec_string ("hostname",
-                                                    NULL, NULL,
-                                                    NULL,
-                                                    G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
+    props[PROP_HOSTNAME] = g_param_spec_string ("hostname",
+                                                NULL, NULL,
+                                                NULL,
+                                                G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
 
-        props[PROP_DISPLAY_DEVICE] = g_param_spec_string ("display-device",
-                                                          NULL, NULL,
-                                                          NULL,
-                                                         G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
+    props[PROP_DISPLAY_DEVICE] = g_param_spec_string ("display-device",
+                                                      NULL, NULL,
+                                                      NULL,
+                                                      G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
 
-        g_object_class_install_properties (object_class, N_PROPS, props);
+    g_object_class_install_properties (object_class, N_PROPS, props);
 }
 
 static void
@@ -113,94 +112,94 @@ gdm_session_auditor_init (GdmSessionAuditor *auditor)
 static void
 gdm_session_auditor_finalize (GObject *object)
 {
-        GdmSessionAuditor *auditor;
-        GdmSessionAuditorPrivate *priv;
-        GObjectClass *parent_class;
+    GdmSessionAuditor *auditor;
+    GdmSessionAuditorPrivate *priv;
+    GObjectClass *parent_class;
 
-        auditor = GDM_SESSION_AUDITOR (object);
-        priv = gdm_session_auditor_get_instance_private (auditor);
+    auditor = GDM_SESSION_AUDITOR (object);
+    priv = gdm_session_auditor_get_instance_private (auditor);
 
-        g_free (priv->username);
-        g_free (priv->hostname);
-        g_free (priv->display_device);
+    g_free (priv->username);
+    g_free (priv->hostname);
+    g_free (priv->display_device);
 
-        parent_class = G_OBJECT_CLASS (gdm_session_auditor_parent_class);
+    parent_class = G_OBJECT_CLASS (gdm_session_auditor_parent_class);
 
-        if (parent_class->finalize != NULL) {
-                parent_class->finalize (object);
-        }
+    if (parent_class->finalize != NULL) {
+        parent_class->finalize (object);
+    }
 }
 
 void
 gdm_session_auditor_set_username (GdmSessionAuditor *auditor,
                                   const char        *username)
 {
-        GdmSessionAuditorPrivate *priv;
+    GdmSessionAuditorPrivate *priv;
 
-        g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
+    g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
-        priv = gdm_session_auditor_get_instance_private (auditor);
+    priv = gdm_session_auditor_get_instance_private (auditor);
 
-        if (username == priv->username) {
-                return;
-        }
+    if (username == priv->username) {
+        return;
+    }
 
-        if ((username == NULL || priv->username == NULL) ||
-            strcmp (username, priv->username) != 0) {
-                priv->username = g_strdup (username);
-                g_object_notify_by_pspec (G_OBJECT (auditor), props[PROP_USERNAME]);
-        }
+    if ((username == NULL || priv->username == NULL) ||
+        strcmp (username, priv->username) != 0) {
+        priv->username = g_strdup (username);
+        g_object_notify_by_pspec (G_OBJECT (auditor), props[PROP_USERNAME]);
+    }
 }
 
 static void
 gdm_session_auditor_set_hostname (GdmSessionAuditor *auditor,
                                   const char        *hostname)
 {
-        GdmSessionAuditorPrivate *priv;
+    GdmSessionAuditorPrivate *priv;
 
-        g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
+    g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
-        priv = gdm_session_auditor_get_instance_private (auditor);
-        priv->hostname = g_strdup (hostname);
+    priv = gdm_session_auditor_get_instance_private (auditor);
+    priv->hostname = g_strdup (hostname);
 }
 
 static void
 gdm_session_auditor_set_display_device (GdmSessionAuditor *auditor,
                                         const char        *display_device)
 {
-        GdmSessionAuditorPrivate *priv;
+    GdmSessionAuditorPrivate *priv;
 
-        g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
+    g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
-        priv = gdm_session_auditor_get_instance_private (auditor);
-        priv->display_device = g_strdup (display_device);
+    priv = gdm_session_auditor_get_instance_private (auditor);
+    priv->display_device = g_strdup (display_device);
 }
 
 static char *
 gdm_session_auditor_get_username (GdmSessionAuditor *auditor)
 {
-        GdmSessionAuditorPrivate *priv;
+    GdmSessionAuditorPrivate *priv;
 
-        priv = gdm_session_auditor_get_instance_private (auditor);
-        return g_strdup (priv->username);
+    priv = gdm_session_auditor_get_instance_private (auditor);
+    return g_strdup (priv->username);
 }
 
 static char *
 gdm_session_auditor_get_hostname (GdmSessionAuditor *auditor)
 {
-        GdmSessionAuditorPrivate *priv;
+    GdmSessionAuditorPrivate *priv;
 
-        priv = gdm_session_auditor_get_instance_private (auditor);
-        return g_strdup (priv->hostname);
+    priv = gdm_session_auditor_get_instance_private (auditor);
+    return g_strdup (priv->hostname);
 }
 
 static char *
 gdm_session_auditor_get_display_device (GdmSessionAuditor *auditor)
 {
-        GdmSessionAuditorPrivate *priv;
+    GdmSessionAuditorPrivate *priv;
 
-        priv = gdm_session_auditor_get_instance_private (auditor);
-        return g_strdup (priv->display_device);
+    priv = gdm_session_auditor_get_instance_private (auditor);
+    return g_strdup (priv->display_device);
 }
 
 static void
@@ -209,26 +208,26 @@ gdm_session_auditor_set_property (GObject      *object,
                                   const GValue *value,
                                   GParamSpec   *pspec)
 {
-        GdmSessionAuditor *auditor;
+    GdmSessionAuditor *auditor;
 
-        auditor = GDM_SESSION_AUDITOR (object);
+    auditor = GDM_SESSION_AUDITOR (object);
 
-        switch (prop_id) {
-                case PROP_USERNAME:
-                        gdm_session_auditor_set_username (auditor, g_value_get_string (value));
-                break;
+    switch (prop_id) {
+    case PROP_USERNAME:
+        gdm_session_auditor_set_username (auditor, g_value_get_string (value));
+        break;
 
-                case PROP_HOSTNAME:
-                        gdm_session_auditor_set_hostname (auditor, g_value_get_string (value));
-                break;
+    case PROP_HOSTNAME:
+        gdm_session_auditor_set_hostname (auditor, g_value_get_string (value));
+        break;
 
-                case PROP_DISPLAY_DEVICE:
-                        gdm_session_auditor_set_display_device (auditor, g_value_get_string (value));
-                break;
+    case PROP_DISPLAY_DEVICE:
+        gdm_session_auditor_set_display_device (auditor, g_value_get_string (value));
+        break;
 
-                default:
-                        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
-        }
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+    }
 }
 
 static void
@@ -237,25 +236,25 @@ gdm_session_auditor_get_property (GObject    *object,
                                   GValue     *value,
                                   GParamSpec *pspec)
 {
-        GdmSessionAuditor *auditor;
+    GdmSessionAuditor *auditor;
 
-        auditor = GDM_SESSION_AUDITOR (object);
+    auditor = GDM_SESSION_AUDITOR (object);
 
-        switch (prop_id) {
-                case PROP_USERNAME:
-                        g_value_take_string (value, gdm_session_auditor_get_username (auditor));
-                break;
+    switch (prop_id) {
+    case PROP_USERNAME:
+        g_value_take_string (value, gdm_session_auditor_get_username (auditor));
+        break;
 
-                case PROP_HOSTNAME:
-                        g_value_take_string (value, gdm_session_auditor_get_hostname (auditor));
-                break;
+    case PROP_HOSTNAME:
+        g_value_take_string (value, gdm_session_auditor_get_hostname (auditor));
+        break;
 
-                case PROP_DISPLAY_DEVICE:
-                        g_value_take_string (value, gdm_session_auditor_get_display_device (auditor));
-                break;
+    case PROP_DISPLAY_DEVICE:
+        g_value_take_string (value, gdm_session_auditor_get_display_device (auditor));
+        break;
 
-                default:
-                        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
     }
 }
 
@@ -263,54 +262,54 @@ GdmSessionAuditor *
 gdm_session_auditor_new (const char *hostname,
                          const char *display_device)
 {
-        GdmSessionAuditor *auditor;
+    GdmSessionAuditor *auditor;
 
-        auditor = g_object_new (GDM_TYPE_SESSION_AUDITOR,
-                                "hostname", hostname,
-                                "display-device", display_device,
-                                NULL);
+    auditor = g_object_new (GDM_TYPE_SESSION_AUDITOR,
+                            "hostname", hostname,
+                            "display-device", display_device,
+                            NULL);
 
-        return auditor;
+    return auditor;
 }
 
 void
 gdm_session_auditor_report_password_changed (GdmSessionAuditor *auditor)
 {
-        g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
+    g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
-        if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_password_changed != NULL) {
-                GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_password_changed (auditor);
-        }
+    if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_password_changed != NULL) {
+        GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_password_changed (auditor);
+    }
 }
 
 void
 gdm_session_auditor_report_password_change_failure (GdmSessionAuditor *auditor)
 {
-        g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
+    g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
-        if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_password_change_failure != NULL) {
-                GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_password_change_failure (auditor);
-        }
+    if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_password_change_failure != NULL) {
+        GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_password_change_failure (auditor);
+    }
 }
 
 void
 gdm_session_auditor_report_user_accredited (GdmSessionAuditor *auditor)
 {
-        g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
+    g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
-        if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_user_accredited != NULL) {
-                GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_user_accredited (auditor);
-        }
+    if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_user_accredited != NULL) {
+        GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_user_accredited (auditor);
+    }
 }
 
 void
 gdm_session_auditor_report_login (GdmSessionAuditor *auditor)
 {
-        g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
+    g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
-        if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_login != NULL) {
-                GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_login (auditor);
-        }
+    if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_login != NULL) {
+        GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_login (auditor);
+    }
 }
 
 void
@@ -318,19 +317,19 @@ gdm_session_auditor_report_login_failure (GdmSessionAuditor *auditor,
                                           int                error_code,
                                           const char        *error_message)
 {
-        g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
+    g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
-        if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_login_failure != NULL) {
-                GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_login_failure (auditor, error_code, error_message);
-        }
+    if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_login_failure != NULL) {
+        GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_login_failure (auditor, error_code, error_message);
+    }
 }
 
 void
 gdm_session_auditor_report_logout (GdmSessionAuditor *auditor)
 {
-        g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
+    g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
-        if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_logout != NULL) {
-                GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_logout (auditor);
-        }
+    if (GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_logout != NULL) {
+        GDM_SESSION_AUDITOR_GET_CLASS (auditor)->report_logout (auditor);
+    }
 }

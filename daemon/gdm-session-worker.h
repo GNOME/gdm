@@ -33,17 +33,18 @@ G_BEGIN_DECLS
 G_DECLARE_FINAL_TYPE (GdmSessionWorker, gdm_session_worker, GDM, SESSION_WORKER, GdmDBusWorkerSkeleton)
 
 typedef enum {
-        GDM_SESSION_WORKER_STATE_NONE = 0,
-        GDM_SESSION_WORKER_STATE_SETUP_COMPLETE,
-        GDM_SESSION_WORKER_STATE_AUTHENTICATED,
-        GDM_SESSION_WORKER_STATE_AUTHORIZED,
-        GDM_SESSION_WORKER_STATE_ACCREDITED,
-        GDM_SESSION_WORKER_STATE_ACCOUNT_DETAILS_SAVED,
-        GDM_SESSION_WORKER_STATE_SESSION_OPENED,
-        GDM_SESSION_WORKER_STATE_SESSION_STARTED
+    GDM_SESSION_WORKER_STATE_NONE = 0,
+    GDM_SESSION_WORKER_STATE_SETUP_COMPLETE,
+    GDM_SESSION_WORKER_STATE_AUTHENTICATED,
+    GDM_SESSION_WORKER_STATE_AUTHORIZED,
+    GDM_SESSION_WORKER_STATE_ACCREDITED,
+    GDM_SESSION_WORKER_STATE_ACCOUNT_DETAILS_SAVED,
+    GDM_SESSION_WORKER_STATE_SESSION_OPENED,
+    GDM_SESSION_WORKER_STATE_SESSION_STARTED
 } GdmSessionWorkerState;
 
-GdmSessionWorker * gdm_session_worker_new                      (const char *server_address,
-                                                                gboolean    is_for_reauth) G_GNUC_MALLOC;
+GdmSessionWorker * gdm_session_worker_new (const char *server_address,
+                                           gboolean    is_for_reauth) G_GNUC_MALLOC;
+
 G_END_DECLS
 #endif /* GDM_SESSION_WORKER_H */

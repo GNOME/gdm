@@ -26,5 +26,5 @@ gboolean
 gdm_goto_login_session_sync (GCancellable  *cancellable,
                              GError       **error)
 {
-        return gdm_goto_login_session (cancellable, error);
+    return gdm_goto_login_session (cancellable, error);
 }

@@ -47,149 +47,149 @@ G_DEFINE_QUARK (gdm-common-error, gdm_common_error);
 gboolean
 gdm_clear_close_on_exec_flag (int fd)
 {
-        int flags;
+    int flags;
 
-        if (fd < 0) {
-                return FALSE;
-        }
+    if (fd < 0) {
+        return FALSE;
+    }
 
-        flags = fcntl (fd, F_GETFD, 0);
+    flags = fcntl (fd, F_GETFD, 0);
 
-        if (flags < 0) {
-                return FALSE;
-        }
+    if (flags < 0) {
+        return FALSE;
+    }
 
-        if ((flags & FD_CLOEXEC) != 0) {
-                int status;
+    if ((flags & FD_CLOEXEC) != 0) {
+        int status;
 
-                status = fcntl (fd, F_SETFD, flags & ~FD_CLOEXEC);
+        status = fcntl (fd, F_SETFD, flags & ~FD_CLOEXEC);
 
-                return status != -1;
-        }
+        return status != -1;
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
 gdm_get_pwent_for_name (const char     *name,
                         struct passwd **pwentp)
 {
-        struct passwd *pwent;
+    struct passwd *pwent;
 
-        do {
-                errno = 0;
-                pwent = getpwnam (name);
-        } while (pwent == NULL && errno == EINTR);
+    do {
+        errno = 0;
+        pwent = getpwnam (name);
+    } while (pwent == NULL && errno == EINTR);
 
-        if (pwentp != NULL) {
-                *pwentp = pwent;
-        }
+    if (pwentp != NULL) {
+        *pwentp = pwent;
+    }
 
-        return (pwent != NULL);
+    return (pwent != NULL);
 }
 
 gboolean
 gdm_get_pwent_for_uid (uid_t           uid,
                        struct passwd **pwentp)
 {
-        struct passwd *pwent;
+    struct passwd *pwent;
 
-        do {
-                errno = 0;
-                pwent = getpwuid (uid);
-        } while (pwent == NULL && errno == EINTR);
+    do {
+        errno = 0;
+        pwent = getpwuid (uid);
+    } while (pwent == NULL && errno == EINTR);
 
-        if (pwentp != NULL) {
-                *pwentp = pwent;
-        }
+    if (pwentp != NULL) {
+        *pwentp = pwent;
+    }
 
-        return (pwent != NULL);
+    return (pwent != NULL);
 }
 
 gboolean
 gdm_get_grent_for_name (const char    *name,
                         struct group **grentp)
 {
-        struct group *grent;
+    struct group *grent;
 
-        do {
-                errno = 0;
-                grent = getgrnam (name);
-        } while (grent == NULL && errno == EINTR);
+    do {
+        errno = 0;
+        grent = getgrnam (name);
+    } while (grent == NULL && errno == EINTR);
 
-        if (grentp != NULL) {
-                *grentp = grent;
-        }
+    if (grentp != NULL) {
+        *grentp = grent;
+    }
 
-        return (grent != NULL);
+    return (grent != NULL);
 }
 
 int
 gdm_wait_on_and_disown_pid (int pid,
                             int timeout)
 {
-        int status;
-        int ret;
-        int num_tries;
-        int flags;
-        gboolean already_reaped;
+    int status;
+    int ret;
+    int num_tries;
+    int flags;
+    gboolean already_reaped;
 
-        if (timeout > 0) {
-                flags = WNOHANG;
-                num_tries = 10 * timeout;
+    if (timeout > 0) {
+        flags = WNOHANG;
+        num_tries = 10 * timeout;
+    } else {
+        flags = 0;
+        num_tries = 0;
+    }
+wait_again:
+    errno = 0;
+    already_reaped = FALSE;
+    ret = waitpid (pid, &status, flags);
+    if (ret < 0) {
+        if (errno == EINTR) {
+            goto wait_again;
+        } else if (errno == ECHILD) {
+            already_reaped = TRUE;
         } else {
-                flags = 0;
-                num_tries = 0;
+            g_debug ("GdmCommon: waitpid () should not fail");
         }
- wait_again:
-        errno = 0;
-        already_reaped = FALSE;
-        ret = waitpid (pid, &status, flags);
-        if (ret < 0) {
-                if (errno == EINTR) {
-                        goto wait_again;
-                } else if (errno == ECHILD) {
-                        already_reaped = TRUE;
-                } else {
-                        g_debug ("GdmCommon: waitpid () should not fail");
-                }
-        } else if (ret == 0) {
-                num_tries--;
+    } else if (ret == 0) {
+        num_tries--;
 
-                if (num_tries > 0) {
-                        g_usleep (G_USEC_PER_SEC / 10);
-                } else {
-                        char *path;
-                        char *command;
+        if (num_tries > 0) {
+            g_usleep (G_USEC_PER_SEC / 10);
+        } else {
+            char *path;
+            char *command;
 
-                        path = g_strdup_printf ("/proc/%ld/cmdline", (long) pid);
-                        if (g_file_get_contents (path, &command, NULL, NULL)) {
-                                g_warning ("GdmCommon: process (pid:%d, command '%s') isn't dying after %d seconds, now ignoring it.",
-                                         (int) pid, command, timeout);
-                                g_free (command);
-                        } else {
-                                g_warning ("GdmCommon: process (pid:%d) isn't dying after %d seconds, now ignoring it.",
-                                         (int) pid, timeout);
-                        }
-                        g_free (path);
+            path = g_strdup_printf ("/proc/%ld/cmdline", (long) pid);
+            if (g_file_get_contents (path, &command, NULL, NULL)) {
+                g_warning ("GdmCommon: process (pid:%d, command '%s') isn't dying after %d seconds, now ignoring it.",
+                           (int) pid, command, timeout);
+                g_free (command);
+            } else {
+                g_warning ("GdmCommon: process (pid:%d) isn't dying after %d seconds, now ignoring it.",
+                           (int) pid, timeout);
+            }
+            g_free (path);
 
-                        return 0;
-                }
-                goto wait_again;
+            return 0;
         }
+        goto wait_again;
+    }
 
-        g_debug ("GdmCommon: process (pid:%d) done (%s:%d)",
-                 (int) pid,
-                 already_reaped? "reaped earlier" :
-                 WIFEXITED (status) ? "status"
+    g_debug ("GdmCommon: process (pid:%d) done (%s:%d)",
+             (int) pid,
+             already_reaped? "reaped earlier" :
+             WIFEXITED (status) ? "status"
                  : WIFSIGNALED (status) ? "signal"
                  : "unknown",
-                 already_reaped? 1 :
-                 WIFEXITED (status) ? WEXITSTATUS (status)
+             already_reaped? 1 :
+             WIFEXITED (status) ? WEXITSTATUS (status)
                  : WIFSIGNALED (status) ? WTERMSIG (status)
                  : -1);
 
-        return status;
+    return status;
 }
 
 int
@@ -202,39 +202,39 @@ int
 gdm_signal_pid (int pid,
                 int signal)
 {
-        int status = -1;
+    int status = -1;
 
-        /* perhaps block sigchld */
-        g_debug ("GdmCommon: sending signal %d to process %d", signal, pid);
-        errno = 0;
-        status = kill (pid, signal);
+    /* perhaps block sigchld */
+    g_debug ("GdmCommon: sending signal %d to process %d", signal, pid);
+    errno = 0;
+    status = kill (pid, signal);
 
-        if (status < 0) {
-                if (errno == ESRCH) {
-                        g_warning ("Child process %d was already dead.",
-                                   (int)pid);
-                } else {
-                        g_warning ("Couldn't kill child process %d: %s",
-                                   pid,
-                                   g_strerror (errno));
-                }
+    if (status < 0) {
+        if (errno == ESRCH) {
+            g_warning ("Child process %d was already dead.",
+                       (int)pid);
+        } else {
+            g_warning ("Couldn't kill child process %d: %s",
+                       pid,
+                       g_strerror (errno));
         }
+    }
 
-        /* perhaps unblock sigchld */
+    /* perhaps unblock sigchld */
 
-        return status;
+    return status;
 }
 
 static gboolean
 _fd_is_character_device (int fd)
 {
-        struct stat file_info;
+    struct stat file_info;
 
-        if (fstat (fd, &file_info) < 0) {
-                return FALSE;
-        }
+    if (fstat (fd, &file_info) < 0) {
+        return FALSE;
+    }
 
-        return S_ISCHR (file_info.st_mode);
+    return S_ISCHR (file_info.st_mode);
 }
 
 static gboolean
@@ -243,46 +243,46 @@ _read_bytes (int      fd,
              gsize    number_of_bytes,
              GError **error)
 {
-        size_t bytes_left_to_read;
-        size_t total_bytes_read = 0;
-        gboolean premature_eof;
+    size_t bytes_left_to_read;
+    size_t total_bytes_read = 0;
+    gboolean premature_eof;
 
-        bytes_left_to_read = number_of_bytes;
-        premature_eof = FALSE;
-        do {
-                size_t bytes_read = 0;
+    bytes_left_to_read = number_of_bytes;
+    premature_eof = FALSE;
+    do {
+        size_t bytes_read = 0;
 
-                errno = 0;
-                bytes_read = read (fd, ((guchar *) bytes) + total_bytes_read,
-                                   bytes_left_to_read);
+        errno = 0;
+        bytes_read = read (fd, ((guchar *) bytes) + total_bytes_read,
+                           bytes_left_to_read);
 
-                if (bytes_read > 0) {
-                        total_bytes_read += bytes_read;
-                        bytes_left_to_read -= bytes_read;
-                } else if (bytes_read == 0) {
-                        premature_eof = TRUE;
-                        break;
-                } else if ((errno != EINTR)) {
-                        break;
-                }
-        } while (bytes_left_to_read > 0);
-
-        if (premature_eof) {
-                g_set_error (error,
-                             G_FILE_ERROR,
-                             G_FILE_ERROR_FAILED,
-                             "No data available");
-
-                return FALSE;
-        } else if (bytes_left_to_read > 0) {
-                g_set_error_literal (error,
-                                     G_FILE_ERROR,
-                                     g_file_error_from_errno (errno),
-                                     g_strerror (errno));
-                return FALSE;
+        if (bytes_read > 0) {
+            total_bytes_read += bytes_read;
+            bytes_left_to_read -= bytes_read;
+        } else if (bytes_read == 0) {
+            premature_eof = TRUE;
+            break;
+        } else if ((errno != EINTR)) {
+            break;
         }
+    } while (bytes_left_to_read > 0);
 
-        return TRUE;
+    if (premature_eof) {
+        g_set_error (error,
+                     G_FILE_ERROR,
+                     G_FILE_ERROR_FAILED,
+                     "No data available");
+
+        return FALSE;
+    } else if (bytes_left_to_read > 0) {
+        g_set_error_literal (error,
+                             G_FILE_ERROR,
+                             g_file_error_from_errno (errno),
+                             g_strerror (errno));
+        return FALSE;
+    }
+
+    return TRUE;
 }
 
 /**
@@ -297,73 +297,73 @@ char *
 gdm_generate_random_bytes (gsize    size,
                            GError **error)
 {
-        g_autofd int fd = -1;
-        g_autofree char *bytes = NULL;
-        g_autoptr(GError) read_error = NULL;
+    g_autofd int fd = -1;
+    g_autofree char *bytes = NULL;
+    g_autoptr (GError) read_error = NULL;
 
-        /* We don't use the g_rand_* glib apis because they don't document
-         * how much entropy they are seeded with, and it might be less
-         * than the passed in size.
-         */
+    /* We don't use the g_rand_* glib apis because they don't document
+     * how much entropy they are seeded with, and it might be less
+     * than the passed in size.
+     */
 
-        errno = 0;
-        fd = open ("/dev/urandom", O_RDONLY);
+    errno = 0;
+    fd = open ("/dev/urandom", O_RDONLY);
 
-        if (fd < 0) {
-                g_set_error_literal (error,
-                                     G_FILE_ERROR,
-                                     g_file_error_from_errno (errno),
-                                     g_strerror (errno));
-                return NULL;
-        }
-
-        if (!_fd_is_character_device (fd)) {
-                g_set_error (error,
+    if (fd < 0) {
+        g_set_error_literal (error,
                              G_FILE_ERROR,
-                             g_file_error_from_errno (ENODEV),
-                             _("/dev/urandom is not a character device"));
-                return NULL;
-        }
+                             g_file_error_from_errno (errno),
+                             g_strerror (errno));
+        return NULL;
+    }
 
-        bytes = g_malloc (size);
-        if (!_read_bytes (fd, bytes, size, &read_error)) {
-                g_propagate_error (error, g_steal_pointer (&read_error));
-                return NULL;
-        }
+    if (!_fd_is_character_device (fd)) {
+        g_set_error (error,
+                     G_FILE_ERROR,
+                     g_file_error_from_errno (ENODEV),
+                     _("/dev/urandom is not a character device"));
+        return NULL;
+    }
 
-        return g_steal_pointer (&bytes);
+    bytes = g_malloc (size);
+    if (!_read_bytes (fd, bytes, size, &read_error)) {
+        g_propagate_error (error, g_steal_pointer (&read_error));
+        return NULL;
+    }
+
+    return g_steal_pointer (&bytes);
 }
 
 static gboolean
-create_transient_display (GDBusConnection *connection,
-                          GCancellable    *cancellable,
-                          GError         **error)
+create_transient_display (GDBusConnection  *connection,
+                          GCancellable     *cancellable,
+                          GError          **error)
 {
-        GError *local_error = NULL;
-        GVariant *reply;
-        const char     *value;
+    GError *local_error = NULL;
+    GVariant *reply;
+    const char *value;
 
-        reply = g_dbus_connection_call_sync (connection,
-                                             GDM_DBUS_NAME,
-                                             GDM_DBUS_LOCAL_DISPLAY_FACTORY_PATH,
-                                             GDM_DBUS_LOCAL_DISPLAY_FACTORY_INTERFACE,
-                                             "CreateTransientDisplay",
-                                             NULL, /* parameters */
-                                             G_VARIANT_TYPE ("(o)"),
-                                             G_DBUS_CALL_FLAGS_NONE,
-                                             -1,
-                                             cancellable, &local_error);
-        if (reply == NULL) {
-                g_warning ("Unable to create transient display: %s", local_error->message);
-                g_propagate_prefixed_error (error, local_error, _("Unable to create transient display: "));
-                return FALSE;
-        }
+    reply = g_dbus_connection_call_sync (connection,
+                                         GDM_DBUS_NAME,
+                                         GDM_DBUS_LOCAL_DISPLAY_FACTORY_PATH,
+                                         GDM_DBUS_LOCAL_DISPLAY_FACTORY_INTERFACE,
+                                         "CreateTransientDisplay",
+                                         NULL,     /* parameters */
+                                         G_VARIANT_TYPE ("(o)"),
+                                         G_DBUS_CALL_FLAGS_NONE,
+                                         -1,
+                                         cancellable, &local_error);
+    if (reply == NULL) {
+        g_warning ("Unable to create transient display: %s", local_error->message);
+        g_propagate_prefixed_error (error, local_error, _("Unable to create transient display: "));
+        return FALSE;
+    }
 
-        g_variant_get (reply, "(&o)", &value);
-        g_debug ("Started %s", value);
+    g_variant_get (reply, "(&o)", &value);
+    g_debug ("Started %s", value);
 
-        g_variant_unref (reply);
-        return TRUE;
+    g_variant_unref (reply);
+    return TRUE;
 }
 
 gboolean
@@ -372,32 +372,32 @@ gdm_activate_session_by_id (GDBusConnection *connection,
                             const char      *seat_id,
                             const char      *session_id)
 {
-        GError *local_error = NULL;
-        GVariant *reply;
+    GError *local_error = NULL;
+    GVariant *reply;
 
-        g_return_val_if_fail (G_IS_DBUS_CONNECTION (connection), FALSE);
-        g_return_val_if_fail (seat_id != NULL, FALSE);
-        g_return_val_if_fail (session_id != NULL, FALSE);
+    g_return_val_if_fail (G_IS_DBUS_CONNECTION (connection), FALSE);
+    g_return_val_if_fail (seat_id != NULL, FALSE);
+    g_return_val_if_fail (session_id != NULL, FALSE);
 
-        reply = g_dbus_connection_call_sync (connection,
-                                             "org.freedesktop.login1",
-                                             "/org/freedesktop/login1",
-                                             "org.freedesktop.login1.Manager",
-                                             "ActivateSessionOnSeat",
-                                             g_variant_new ("(ss)", session_id, seat_id),
-                                             NULL,
-                                             G_DBUS_CALL_FLAGS_NONE,
-                                             -1,
-                                             cancellable, &local_error);
-        if (reply == NULL) {
-                g_warning ("Unable to activate session: %s", local_error->message);
-                g_error_free (local_error);
-                return FALSE;
-        }
+    reply = g_dbus_connection_call_sync (connection,
+                                         "org.freedesktop.login1",
+                                         "/org/freedesktop/login1",
+                                         "org.freedesktop.login1.Manager",
+                                         "ActivateSessionOnSeat",
+                                         g_variant_new ("(ss)", session_id, seat_id),
+                                         NULL,
+                                         G_DBUS_CALL_FLAGS_NONE,
+                                         -1,
+                                         cancellable, &local_error);
+    if (reply == NULL) {
+        g_warning ("Unable to activate session: %s", local_error->message);
+        g_error_free (local_error);
+        return FALSE;
+    }
 
-        g_variant_unref (reply);
+    g_variant_unref (reply);
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
@@ -405,127 +405,130 @@ gdm_terminate_session_by_id (GDBusConnection *connection,
                              GCancellable    *cancellable,
                              const char      *session_id)
 {
-        GError *local_error = NULL;
-        GVariant *reply;
+    GError *local_error = NULL;
+    GVariant *reply;
 
-        g_return_val_if_fail (G_IS_DBUS_CONNECTION (connection), FALSE);
-        g_return_val_if_fail (session_id != NULL, FALSE);
+    g_return_val_if_fail (G_IS_DBUS_CONNECTION (connection), FALSE);
+    g_return_val_if_fail (session_id != NULL, FALSE);
 
-        reply = g_dbus_connection_call_sync (connection,
-                                             "org.freedesktop.login1",
-                                             "/org/freedesktop/login1",
-                                             "org.freedesktop.login1.Manager",
-                                             "TerminateSession",
-                                             g_variant_new ("(s)", session_id),
-                                             NULL,
-                                             G_DBUS_CALL_FLAGS_NONE,
-                                             -1,
-                                             cancellable, &local_error);
-        if (reply == NULL) {
-                g_warning ("Unable to terminate session: %s", local_error->message);
-                g_error_free (local_error);
-                return FALSE;
-        }
+    reply = g_dbus_connection_call_sync (connection,
+                                         "org.freedesktop.login1",
+                                         "/org/freedesktop/login1",
+                                         "org.freedesktop.login1.Manager",
+                                         "TerminateSession",
+                                         g_variant_new ("(s)", session_id),
+                                         NULL,
+                                         G_DBUS_CALL_FLAGS_NONE,
+                                         -1,
+                                         cancellable, &local_error);
+    if (reply == NULL) {
+        g_warning ("Unable to terminate session: %s", local_error->message);
+        g_error_free (local_error);
+        return FALSE;
+    }
 
-        g_variant_unref (reply);
+    g_variant_unref (reply);
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
 gdm_get_login_window_session_id (const char  *seat_id,
                                  char       **session_id)
 {
-        gboolean   ret;
-        int        res, i;
-        char     **sessions;
+    gboolean ret;
+    int res, i;
+    char **sessions;
 
-        g_return_val_if_fail (session_id != NULL, FALSE);
+    g_return_val_if_fail (session_id != NULL, FALSE);
 
-        res = sd_seat_get_sessions (seat_id, &sessions, NULL, NULL);
-        if (res < 0) {
-                g_debug ("Failed to determine sessions: %s", strerror (-res));
-                return FALSE;
-        }
+    res = sd_seat_get_sessions (seat_id, &sessions, NULL, NULL);
+    if (res < 0) {
+        g_debug ("Failed to determine sessions: %s", strerror (-res));
+        return FALSE;
+    }
 
-        if (sessions == NULL || sessions[0] == NULL) {
-                *session_id = NULL;
-                ret = FALSE;
-                goto out;
-        }
-
-        for (i = 0; sessions[i]; i ++) {
-                char *service_id = NULL;
-                char *service_class = NULL;
-                char *state = NULL;
-
-                res = sd_session_get_class (sessions[i], &service_class);
-                if (res < 0) {
-                        if (res == -ENXIO)
-                                continue;
-
-                        g_debug ("failed to determine class of session %s: %s", sessions[i], strerror (-res));
-                        ret = FALSE;
-                        goto out;
-                }
-
-                if (strcmp (service_class, "greeter") != 0) {
-                        free (service_class);
-                        continue;
-                }
-
-                free (service_class);
-
-                res = sd_session_get_state (sessions[i], &state);
-                if (res < 0) {
-                        if (res == -ENXIO)
-                                continue;
-
-                        g_debug ("failed to determine state of session %s: %s", sessions[i], strerror (-res));
-                        ret = FALSE;
-                        goto out;
-                }
-
-                if (g_strcmp0 (state, "closing") == 0) {
-                        free (state);
-                        continue;
-                }
-                free (state);
-
-                res = sd_session_get_service (sessions[i], &service_id);
-                if (res < 0) {
-                        if (res == -ENXIO)
-                                continue;
-
-                        g_debug ("failed to determine service of session %s: %s", sessions[i], strerror (-res));
-                        ret = FALSE;
-                        goto out;
-                }
-
-                if (strcmp (service_id, "gdm-launch-environment") == 0) {
-                        *session_id = g_strdup (sessions[i]);
-                        ret = TRUE;
-
-                        free (service_id);
-                        goto out;
-                }
-
-                free (service_id);
-        }
-
+    if (sessions == NULL || sessions[0] == NULL) {
         *session_id = NULL;
         ret = FALSE;
+        goto out;
+    }
 
-out:
-        if (sessions) {
-                for (i = 0; sessions[i]; i ++) {
-                        free (sessions[i]);
-                }
+    for (i = 0; sessions[i]; i++) {
+        char *service_id = NULL;
+        char *service_class = NULL;
+        char *state = NULL;
 
-                free (sessions);
+        res = sd_session_get_class (sessions[i], &service_class);
+        if (res < 0) {
+            if (res == -ENXIO) {
+                continue;
+            }
+
+            g_debug ("failed to determine class of session %s: %s", sessions[i], strerror (-res));
+            ret = FALSE;
+            goto out;
         }
 
-        return ret;
+        if (strcmp (service_class, "greeter") != 0) {
+            free (service_class);
+            continue;
+        }
+
+        free (service_class);
+
+        res = sd_session_get_state (sessions[i], &state);
+        if (res < 0) {
+            if (res == -ENXIO) {
+                continue;
+            }
+
+            g_debug ("failed to determine state of session %s: %s", sessions[i], strerror (-res));
+            ret = FALSE;
+            goto out;
+        }
+
+        if (g_strcmp0 (state, "closing") == 0) {
+            free (state);
+            continue;
+        }
+        free (state);
+
+        res = sd_session_get_service (sessions[i], &service_id);
+        if (res < 0) {
+            if (res == -ENXIO) {
+                continue;
+            }
+
+            g_debug ("failed to determine service of session %s: %s", sessions[i], strerror (-res));
+            ret = FALSE;
+            goto out;
+        }
+
+        if (strcmp (service_id, "gdm-launch-environment") == 0) {
+            *session_id = g_strdup (sessions[i]);
+            ret = TRUE;
+
+            free (service_id);
+            goto out;
+        }
+
+        free (service_id);
+    }
+
+    *session_id = NULL;
+    ret = FALSE;
+
+out:
+    if (sessions) {
+        for (i = 0; sessions[i]; i++) {
+            free (sessions[i]);
+        }
+
+        free (sessions);
+    }
+
+    return ret;
 }
 
 static gboolean
@@ -533,84 +536,85 @@ goto_login_session (GDBusConnection  *connection,
                     GCancellable     *cancellable,
                     GError          **error)
 {
-        gboolean        ret;
-        int             res;
-        char           *our_session;
-        char           *session_id;
-        char           *seat_id;
-        GError         *local_error = NULL;
+    gboolean ret;
+    int res;
+    char *our_session;
+    char *session_id;
+    char *seat_id;
+    GError *local_error = NULL;
 
-        ret = FALSE;
-        session_id = NULL;
-        seat_id = NULL;
+    ret = FALSE;
+    session_id = NULL;
+    seat_id = NULL;
 
-        /* First look for any existing LoginWindow sessions on the seat.
-           If none are found, create a new one. */
+    /* First look for any existing LoginWindow sessions on the seat.
+       If none are found, create a new one. */
 
-        /* Note that we mostly use free () here, instead of g_free ()
-         * since the data allocated is from libsystemd-logind, which
-         * does not use GLib's g_malloc (). */
+    /* Note that we mostly use free () here, instead of g_free ()
+     * since the data allocated is from libsystemd-logind, which
+     * does not use GLib's g_malloc (). */
 
-        if (!gdm_find_display_session (0, getuid (), &our_session, &local_error)) {
-                g_propagate_prefixed_error (error, local_error, _("Could not identify the current session: "));
+    if (!gdm_find_display_session (0, getuid (), &our_session, &local_error)) {
+        g_propagate_prefixed_error (error, local_error, _("Could not identify the current session: "));
 
-                return FALSE;
+        return FALSE;
+    }
+
+    res = sd_session_get_seat (our_session, &seat_id);
+    free (our_session);
+    if (res < 0) {
+        g_debug ("failed to determine own seat: %s", strerror (-res));
+        g_set_error (error, GDM_COMMON_ERROR, 0, _("Could not identify the current seat."));
+
+        return FALSE;
+    }
+
+    res = gdm_get_login_window_session_id (seat_id, &session_id);
+    if (res && session_id != NULL) {
+        res = gdm_activate_session_by_id (connection, cancellable, seat_id, session_id);
+
+        if (res) {
+            ret = TRUE;
         }
+    }
 
-        res = sd_session_get_seat (our_session, &seat_id);
-        free (our_session);
-        if (res < 0) {
-                g_debug ("failed to determine own seat: %s", strerror (-res));
-                g_set_error (error, GDM_COMMON_ERROR, 0, _("Could not identify the current seat."));
-
-                return FALSE;
+    if (!ret && g_strcmp0 (seat_id, "seat0") == 0) {
+        res = create_transient_display (connection, cancellable, error);
+        if (res) {
+            ret = TRUE;
         }
+    }
 
-        res = gdm_get_login_window_session_id (seat_id, &session_id);
-        if (res && session_id != NULL) {
-                res = gdm_activate_session_by_id (connection, cancellable, seat_id, session_id);
+    free (seat_id);
+    g_free (session_id);
 
-                if (res) {
-                        ret = TRUE;
-                }
-        }
-
-        if (! ret && g_strcmp0 (seat_id, "seat0") == 0) {
-                res = create_transient_display (connection, cancellable, error);
-                if (res) {
-                        ret = TRUE;
-                }
-        }
-
-        free (seat_id);
-        g_free (session_id);
-
-        return ret;
+    return ret;
 }
 
 gboolean
-gdm_goto_login_session (GCancellable *cancellable,
-                        GError      **error)
+gdm_goto_login_session (GCancellable  *cancellable,
+                        GError       **error)
 {
-        g_autoptr(GDBusConnection) connection = NULL;
-        g_autoptr(GError) local_error = NULL;
+    g_autoptr (GDBusConnection) connection = NULL;
+    g_autoptr (GError) local_error = NULL;
 
-        connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, cancellable, &local_error);
-        if (connection == NULL) {
-                g_debug ("Failed to connect to the D-Bus daemon: %s", local_error->message);
-                g_propagate_error (error, g_steal_pointer (&local_error));
-                return FALSE;
-        }
+    connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, cancellable, &local_error);
+    if (connection == NULL) {
+        g_debug ("Failed to connect to the D-Bus daemon: %s", local_error->message);
+        g_propagate_error (error, g_steal_pointer (&local_error));
+        return FALSE;
+    }
 
-        return goto_login_session (connection, cancellable, error);
+    return goto_login_session (connection, cancellable, error);
 }
 
 gboolean
-gdm_shell_var_is_valid_char (gchar c, gboolean first)
+gdm_shell_var_is_valid_char (gchar    c,
+                             gboolean first)
 {
-        return (!first && g_ascii_isdigit (c)) ||
-                c == '_' ||
-                g_ascii_isalpha (c);
+    return (!first && g_ascii_isdigit (c)) ||
+           c == '_' ||
+           g_ascii_isalpha (c);
 }
 
 /*
@@ -622,167 +626,174 @@ gdm_shell_var_is_valid_char (gchar c, gboolean first)
  * The caller must free the returned string.
  */
 char *
-gdm_shell_expand (const char *str,
-                  GdmExpandVarFunc expand_var_func,
-                  gpointer user_data)
+gdm_shell_expand (const char       *str,
+                  GdmExpandVarFunc  expand_var_func,
+                  gpointer          user_data)
 {
-        GString *s = g_string_new("");
-        const gchar *p, *start;
-        gchar c;
-        gboolean at_new_word;
+    GString *s = g_string_new ("");
+    const gchar *p, *start;
+    gchar c;
+    gboolean at_new_word;
 
-        p = str;
-        at_new_word = TRUE;
-        while (*p) {
-                c = *p;
-                if (c == '\\') {
-                        p++;
-                        c = *p;
-                        if (c != '\0') {
-                                p++;
-                                switch (c) {
-                                case '\\':
-                                        g_string_append_c (s, '\\');
-                                        break;
-                                case '$':
-                                        g_string_append_c (s, '$');
-                                        break;
-                                case '#':
-                                        g_string_append_c (s, '#');
-                                        break;
-                                default:
-                                        g_string_append_c (s, '\\');
-                                        g_string_append_c (s, c);
-                                        break;
-                                }
-                        }
-                } else if (c == '#' && at_new_word) {
-                        break;
-                } else if (c == '$') {
-                        gboolean brackets = FALSE;
-                        p++;
-                        if (*p == '{') {
-                                brackets = TRUE;
-                                p++;
-                        }
-                        start = p;
-                        while (*p != '\0' &&
-                               gdm_shell_var_is_valid_char (*p, p == start))
-                                p++;
-                        if (p == start || (brackets && *p != '}')) {
-                                /* Invalid variable, use as-is */
-                                g_string_append_c (s, '$');
-                                if (brackets)
-                                        g_string_append_c (s, '{');
-                                g_string_append_len (s, start, p - start);
-                        } else {
-                                gchar *expanded;
-                                gchar *var = g_strndup (start, p - start);
-                                if (brackets && *p == '}')
-                                        p++;
-
-                                expanded = expand_var_func (var, user_data);
-                                if (expanded)
-                                        g_string_append (s, expanded);
-                                g_free (var);
-                                g_free (expanded);
-                        }
-                } else {
-                        p++;
-                        g_string_append_c (s, c);
-                        at_new_word = g_ascii_isspace (c);
+    p = str;
+    at_new_word = TRUE;
+    while (*p) {
+        c = *p;
+        if (c == '\\') {
+            p++;
+            c = *p;
+            if (c != '\0') {
+                p++;
+                switch (c) {
+                case '\\':
+                    g_string_append_c (s, '\\');
+                    break;
+                case '$':
+                    g_string_append_c (s, '$');
+                    break;
+                case '#':
+                    g_string_append_c (s, '#');
+                    break;
+                default:
+                    g_string_append_c (s, '\\');
+                    g_string_append_c (s, c);
+                    break;
                 }
+            }
+        } else if (c == '#' && at_new_word) {
+            break;
+        } else if (c == '$') {
+            gboolean brackets = FALSE;
+            p++;
+            if (*p == '{') {
+                brackets = TRUE;
+                p++;
+            }
+            start = p;
+            while (*p != '\0' &&
+                   gdm_shell_var_is_valid_char (*p, p == start)) {
+                p++;
+            }
+            if (p == start || (brackets && *p != '}')) {
+                /* Invalid variable, use as-is */
+                g_string_append_c (s, '$');
+                if (brackets) {
+                    g_string_append_c (s, '{');
+                }
+                g_string_append_len (s, start, p - start);
+            } else {
+                gchar *expanded;
+                gchar *var = g_strndup (start, p - start);
+                if (brackets && *p == '}') {
+                    p++;
+                }
+
+                expanded = expand_var_func (var, user_data);
+                if (expanded) {
+                    g_string_append (s, expanded);
+                }
+                g_free (var);
+                g_free (expanded);
+            }
+        } else {
+            p++;
+            g_string_append_c (s, c);
+            at_new_word = g_ascii_isspace (c);
         }
-        return g_string_free_and_steal (s);
+    }
+    return g_string_free_and_steal (s);
 }
 
 static gboolean
 _systemd_session_is_graphical (const char *session_id)
 {
-        const gchar * const graphical_session_types[] = { "wayland", "x11", "mir", NULL };
-        int saved_errno;
-        g_autofree gchar *type = NULL;
+    const gchar * const graphical_session_types[] = { "wayland", "x11", "mir", NULL };
+    int saved_errno;
+    g_autofree gchar *type = NULL;
 
-        saved_errno = sd_session_get_type (session_id, &type);
-        if (saved_errno < 0) {
-                g_warning ("Couldn't get type for session '%s': %s",
-                           session_id,
-                           g_strerror (-saved_errno));
-                return FALSE;
-        }
+    saved_errno = sd_session_get_type (session_id, &type);
+    if (saved_errno < 0) {
+        g_warning ("Couldn't get type for session '%s': %s",
+                   session_id,
+                   g_strerror (-saved_errno));
+        return FALSE;
+    }
 
-        if (!g_strv_contains (graphical_session_types, type)) {
-                g_debug ("Session '%s' is not a graphical session (type: '%s')",
-                         session_id,
-                         type);
-                return FALSE;
-        }
+    if (!g_strv_contains (graphical_session_types, type)) {
+        g_debug ("Session '%s' is not a graphical session (type: '%s')",
+                 session_id,
+                 type);
+        return FALSE;
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 static gboolean
 _systemd_session_is_active (const char *session_id)
 {
-        const gchar * const active_states[] = { "active", "online", NULL };
-        int saved_errno;
-        g_autofree gchar *state = NULL;
+    const gchar * const active_states[] = { "active", "online", NULL };
+    int saved_errno;
+    g_autofree gchar *state = NULL;
 
-        /*
-         * display sessions can be 'closing' if they are logged out but some
-         * processes are lingering; we shouldn't consider these (this is
-         * checking for a race condition since we specified
-         * GDM_SYSTEMD_SESSION_REQUIRE_ONLINE)
-         */
-        saved_errno = sd_session_get_state (session_id, &state);
-        if (saved_errno < 0) {
-                g_warning ("Couldn't get state for session '%s': %s",
-                           session_id,
-                           g_strerror (-saved_errno));
-                return FALSE;
-        }
+    /*
+     * display sessions can be 'closing' if they are logged out but some
+     * processes are lingering; we shouldn't consider these (this is
+     * checking for a race condition since we specified
+     * GDM_SYSTEMD_SESSION_REQUIRE_ONLINE)
+     */
+    saved_errno = sd_session_get_state (session_id, &state);
+    if (saved_errno < 0) {
+        g_warning ("Couldn't get state for session '%s': %s",
+                   session_id,
+                   g_strerror (-saved_errno));
+        return FALSE;
+    }
 
-        if (!g_strv_contains (active_states, state)) {
-                g_debug ("Session '%s' is not active or online", session_id);
-                return FALSE;
-        }
+    if (!g_strv_contains (active_states, state)) {
+        g_debug ("Session '%s' is not active or online", session_id);
+        return FALSE;
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 static gboolean
 find_graphical_sessions (const uid_t    uid,
                          char        ***out_sessions)
 {
-        g_auto (GStrv) sessions = NULL;
-        g_autoptr (GStrvBuilder) builder = NULL;
-        int n_sessions;
+    g_auto (GStrv) sessions = NULL;
+    g_autoptr (GStrvBuilder) builder = NULL;
+    int n_sessions;
 
-        g_debug ("Finding a graphical session for user %d", uid);
+    g_debug ("Finding a graphical session for user %d", uid);
 
-        n_sessions = sd_uid_get_sessions (uid,
-                                          GDM_SYSTEMD_SESSION_REQUIRE_ONLINE,
-                                          &sessions);
-        if (n_sessions < 0)
-                return FALSE;
+    n_sessions = sd_uid_get_sessions (uid,
+                                      GDM_SYSTEMD_SESSION_REQUIRE_ONLINE,
+                                      &sessions);
+    if (n_sessions < 0) {
+        return FALSE;
+    }
 
-        builder = g_strv_builder_new ();
+    builder = g_strv_builder_new ();
 
-        for (int i = 0; i < n_sessions; ++i) {
-                g_debug ("Considering session '%s'", sessions[i]);
+    for (int i = 0; i < n_sessions; ++i) {
+        g_debug ("Considering session '%s'", sessions[i]);
 
-                if (!_systemd_session_is_graphical (sessions[i]))
-                        continue;
-
-                if (!_systemd_session_is_active (sessions[i]))
-                        continue;
-
-                g_strv_builder_add (builder, g_strdup (sessions[i]));
+        if (!_systemd_session_is_graphical (sessions[i])) {
+            continue;
         }
 
-        *out_sessions = g_strv_builder_end (builder);
+        if (!_systemd_session_is_active (sessions[i])) {
+            continue;
+        }
 
-        return TRUE;
+        g_strv_builder_add (builder, g_strdup (sessions[i]));
+    }
+
+    *out_sessions = g_strv_builder_end (builder);
+
+    return TRUE;
 }
 
 gboolean
@@ -790,221 +801,230 @@ gdm_find_graphical_sessions_for_username (const char   *username,
                                           char       ***sessions,
                                           GError      **error)
 {
-        struct passwd *pwent;
+    struct passwd *pwent;
 
-        gdm_get_pwent_for_name (username, &pwent);
-        if (pwent == NULL) {
-                g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
-                             "Couldn't get pw entry for username %s", username);
-                return FALSE;
-        }
+    gdm_get_pwent_for_name (username, &pwent);
+    if (pwent == NULL) {
+        g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
+                     "Couldn't get pw entry for username %s", username);
+        return FALSE;
+    }
 
-        if (!find_graphical_sessions (pwent->pw_uid, sessions)) {
-                g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
-                             "Couldn't find sessions for username %s", username);
-                return FALSE;
-        }
+    if (!find_graphical_sessions (pwent->pw_uid, sessions)) {
+        g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
+                     "Couldn't find sessions for username %s", username);
+        return FALSE;
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
-gdm_find_display_session (GPid        pid,
-                          const uid_t uid,
-                          char      **out_session_id,
-                          GError    **error)
+gdm_find_display_session (GPid          pid,
+                          const uid_t   uid,
+                          char        **out_session_id,
+                          GError      **error)
 {
-        char *local_session_id = NULL;
-        g_auto(GStrv) sessions = NULL;
-        int res;
+    char *local_session_id = NULL;
+    g_auto (GStrv) sessions = NULL;
+    int res;
 
-        g_return_val_if_fail (out_session_id != NULL, FALSE);
+    g_return_val_if_fail (out_session_id != NULL, FALSE);
 
-        /* First try to look up the session using the pid. We need this
-         * at least for the greeter, because it currently runs multiple
-         * sessions under the same user.
-         * See also commit 2b52d8933c8ab38e7ee83318da2363d00d8c5581
-         * which added an explicit dbus-run-session for all but seat0.
-         */
-        res = sd_pid_get_session (pid, &local_session_id);
-        if (res >= 0) {
-                g_debug ("GdmCommon: Found session %s for PID %d, using", local_session_id, pid);
+    /* First try to look up the session using the pid. We need this
+     * at least for the greeter, because it currently runs multiple
+     * sessions under the same user.
+     * See also commit 2b52d8933c8ab38e7ee83318da2363d00d8c5581
+     * which added an explicit dbus-run-session for all but seat0.
+     */
+    res = sd_pid_get_session (pid, &local_session_id);
+    if (res >= 0) {
+        g_debug ("GdmCommon: Found session %s for PID %d, using", local_session_id, pid);
 
-                *out_session_id = g_strdup (local_session_id);
-                free (local_session_id);
-
-                return TRUE;
-        } else {
-                if (res != -ENODATA)
-                        g_warning ("GdmCommon: Failed to retrieve session information for pid %d: %s",
-                                   pid, strerror (-res));
-        }
-
-        if (!find_graphical_sessions (uid, &sessions)) {
-                g_set_error (error,
-                             GDM_COMMON_ERROR,
-                             0,
-                             "Failed to get sessions for user %d",
-                             uid);
-                return FALSE;
-        }
-
-        if (g_strv_length (sessions) == 0) {
-                g_set_error (error,
-                             GDM_COMMON_ERROR,
-                             0,
-                             "Could not find a graphical session for user %d",
-                             uid);
-                return FALSE;
-        }
-
-        /*
-         * We get the sessions from newest to oldest, so take the last
-         * one we find that's good
-         */
-        *out_session_id = g_strdup (sessions[0]);
+        *out_session_id = g_strdup (local_session_id);
+        free (local_session_id);
 
         return TRUE;
+    } else {
+        if (res != -ENODATA) {
+            g_warning ("GdmCommon: Failed to retrieve session information for pid %d: %s",
+                       pid, strerror (-res));
+        }
+    }
+
+    if (!find_graphical_sessions (uid, &sessions)) {
+        g_set_error (error,
+                     GDM_COMMON_ERROR,
+                     0,
+                     "Failed to get sessions for user %d",
+                     uid);
+        return FALSE;
+    }
+
+    if (g_strv_length (sessions) == 0) {
+        g_set_error (error,
+                     GDM_COMMON_ERROR,
+                     0,
+                     "Could not find a graphical session for user %d",
+                     uid);
+        return FALSE;
+    }
+
+    /*
+     * We get the sessions from newest to oldest, so take the last
+     * one we find that's good
+     */
+    *out_session_id = g_strdup (sessions[0]);
+
+    return TRUE;
 }
 
 static void
-load_env_file (GFile *file,
-               GdmLoadEnvVarFunc load_env_func,
-               GdmExpandVarFunc  expand_func,
-               gpointer user_data)
+load_env_file (GFile             *file,
+               GdmLoadEnvVarFunc  load_env_func,
+               GdmExpandVarFunc   expand_func,
+               gpointer           user_data)
 {
-        gchar *contents;
-        gchar **lines;
-        gchar *line, *p;
-        gchar *var, *var_end;
-        gchar *expanded;
-        int i;
+    gchar *contents;
+    gchar **lines;
+    gchar *line, *p;
+    gchar *var, *var_end;
+    gchar *expanded;
+    int i;
 
-        g_debug ("Loading env vars from %s\n", g_file_peek_path (file));
+    g_debug ("Loading env vars from %s\n", g_file_peek_path (file));
 
-        if (g_file_load_contents (file, NULL, &contents, NULL, NULL, NULL)) {
-                lines = g_strsplit (contents, "\n", -1);
-                g_free (contents);
-                for (i = 0; lines[i] != NULL; i++) {
-                        line = lines[i];
-                        p = line;
-                        while (g_ascii_isspace (*p))
-                                p++;
-                        if (*p == '#' || *p == '\0')
-                                continue;
-                        var = p;
-                        while (gdm_shell_var_is_valid_char (*p, p == var))
-                                p++;
-                        var_end = p;
-                        while (g_ascii_isspace (*p))
-                                p++;
-                        if (var == var_end || *p != '=') {
-                                g_warning ("Invalid env.d line '%s'\n", line);
-                                continue;
-                        }
-                        *var_end = 0;
-                        p++; /* Skip = */
-                        while (g_ascii_isspace (*p))
-                                p++;
+    if (g_file_load_contents (file, NULL, &contents, NULL, NULL, NULL)) {
+        lines = g_strsplit (contents, "\n", -1);
+        g_free (contents);
+        for (i = 0; lines[i] != NULL; i++) {
+            line = lines[i];
+            p = line;
+            while (g_ascii_isspace (*p)) {
+                p++;
+            }
+            if (*p == '#' || *p == '\0') {
+                continue;
+            }
+            var = p;
+            while (gdm_shell_var_is_valid_char (*p, p == var)) {
+                p++;
+            }
+            var_end = p;
+            while (g_ascii_isspace (*p)) {
+                p++;
+            }
+            if (var == var_end || *p != '=') {
+                g_warning ("Invalid env.d line '%s'\n", line);
+                continue;
+            }
+            *var_end = 0;
+            p++;             /* Skip = */
+            while (g_ascii_isspace (*p)) {
+                p++;
+            }
 
-                        expanded = gdm_shell_expand (p, expand_func, user_data);
-                        expanded = g_strchomp (expanded);
-                        load_env_func (var, expanded, user_data);
-                        g_free (expanded);
-                }
-                g_strfreev (lines);
+            expanded = gdm_shell_expand (p, expand_func, user_data);
+            expanded = g_strchomp (expanded);
+            load_env_func (var, expanded, user_data);
+            g_free (expanded);
         }
+        g_strfreev (lines);
+    }
 }
 
 static gint
-compare_str (gconstpointer  a,
-             gconstpointer  b)
+compare_str (gconstpointer a,
+             gconstpointer b)
 {
-  return strcmp (*(const char **)a, *(const char **)b);
+    return strcmp (*(const char **)a, *(const char **)b);
 }
 
 static void
-gdm_load_env_dir (GFile *dir,
-                  GdmLoadEnvVarFunc load_env_func,
-                  GdmExpandVarFunc  expand_func,
-                  gpointer user_data)
+gdm_load_env_dir (GFile             *dir,
+                  GdmLoadEnvVarFunc  load_env_func,
+                  GdmExpandVarFunc   expand_func,
+                  gpointer           user_data)
 {
-        GFileInfo *info = NULL;
-        GFileEnumerator *enumerator = NULL;
-        GPtrArray *names = NULL;
-        GFile *file;
-        const gchar *name;
-        int i;
+    GFileInfo *info = NULL;
+    GFileEnumerator *enumerator = NULL;
+    GPtrArray *names = NULL;
+    GFile *file;
+    const gchar *name;
+    int i;
 
-        enumerator = g_file_enumerate_children (dir,
-                                                G_FILE_ATTRIBUTE_STANDARD_TYPE","
-                                                G_FILE_ATTRIBUTE_STANDARD_NAME","
-                                                G_FILE_ATTRIBUTE_STANDARD_IS_HIDDEN","
-                                                G_FILE_ATTRIBUTE_STANDARD_IS_BACKUP,
-                                                G_FILE_QUERY_INFO_NONE,
-                                                NULL, NULL);
-        if (!enumerator) {
-                goto out;
+    enumerator = g_file_enumerate_children (dir,
+                                            G_FILE_ATTRIBUTE_STANDARD_TYPE ","
+                                            G_FILE_ATTRIBUTE_STANDARD_NAME ","
+                                            G_FILE_ATTRIBUTE_STANDARD_IS_HIDDEN ","
+                                            G_FILE_ATTRIBUTE_STANDARD_IS_BACKUP,
+                                            G_FILE_QUERY_INFO_NONE,
+                                            NULL, NULL);
+    if (!enumerator) {
+        goto out;
+    }
+
+    names = g_ptr_array_new_with_free_func (g_free);
+    while ((info = g_file_enumerator_next_file (enumerator, NULL, NULL)) != NULL) {
+        if (g_file_info_get_file_type (info) == G_FILE_TYPE_REGULAR &&
+            !g_file_info_get_is_hidden (info) &&
+            g_str_has_suffix (g_file_info_get_name (info), ".env")) {
+            g_ptr_array_add (names, g_strdup (g_file_info_get_name (info)));
         }
 
-        names = g_ptr_array_new_with_free_func (g_free);
-        while ((info = g_file_enumerator_next_file (enumerator, NULL, NULL)) != NULL) {
-                if (g_file_info_get_file_type (info) == G_FILE_TYPE_REGULAR &&
-                    !g_file_info_get_is_hidden (info) &&
-                    g_str_has_suffix (g_file_info_get_name (info), ".env"))
-                  g_ptr_array_add (names, g_strdup (g_file_info_get_name (info)));
+        g_clear_object (&info);
+    }
 
-                g_clear_object (&info);
-        }
+    g_ptr_array_sort (names, compare_str);
 
-        g_ptr_array_sort (names, compare_str);
+    for (i = 0; i < names->len; i++) {
+        name = g_ptr_array_index (names, i);
+        file = g_file_get_child (dir, name);
+        load_env_file (file, load_env_func, expand_func, user_data);
+        g_object_unref (file);
+    }
 
-        for (i = 0; i < names->len; i++) {
-                name = g_ptr_array_index (names, i);
-                file = g_file_get_child (dir, name);
-                load_env_file (file, load_env_func, expand_func, user_data);
-                g_object_unref (file);
-        }
-
- out:
-        g_clear_pointer (&names, g_ptr_array_unref);
-        g_clear_object (&enumerator);
+out:
+    g_clear_pointer (&names, g_ptr_array_unref);
+    g_clear_object (&enumerator);
 }
 
 void
 gdm_load_env_d (GdmLoadEnvVarFunc load_env_func,
                 GdmExpandVarFunc  expand_func,
-                gpointer user_data)
+                gpointer          user_data)
 {
-        GFile *dir;
+    GFile *dir;
 
-        dir = g_file_new_for_path (DATADIR "/gdm/env.d");
-        gdm_load_env_dir (dir, load_env_func, expand_func, user_data);
-        g_object_unref (dir);
+    dir = g_file_new_for_path (DATADIR "/gdm/env.d");
+    gdm_load_env_dir (dir, load_env_func, expand_func, user_data);
+    g_object_unref (dir);
 
-        dir = g_file_new_for_path (GDMCONFDIR "/env.d");
-        gdm_load_env_dir (dir, load_env_func, expand_func, user_data);
-        g_object_unref (dir);
+    dir = g_file_new_for_path (GDMCONFDIR "/env.d");
+    gdm_load_env_dir (dir, load_env_func, expand_func, user_data);
+    g_object_unref (dir);
 }
 
 const char * const
 gdm_find_x_server (void)
 {
-        const char * const x_servers[] = {
-                "/usr/bin/Xorg",
-                "/usr/bin/X",
-        };
-        const char *override = NULL;
+    const char * const x_servers[] = {
+        "/usr/bin/Xorg",
+        "/usr/bin/X",
+    };
+    const char *override = NULL;
 
-        override = g_getenv ("GDM_X_SERVER_PATH");
-        if (override != NULL)
-                return override;
+    override = g_getenv ("GDM_X_SERVER_PATH");
+    if (override != NULL) {
+        return override;
+    }
 
-        for (size_t i = 0; i < G_N_ELEMENTS (x_servers); i++) {
-                const char * const candidate = x_servers[i];
-                if (g_file_test (candidate, G_FILE_TEST_IS_EXECUTABLE))
-                        return candidate;
+    for (size_t i = 0; i < G_N_ELEMENTS (x_servers); i++) {
+        const char * const candidate = x_servers[i];
+        if (g_file_test (candidate, G_FILE_TEST_IS_EXECUTABLE)) {
+            return candidate;
         }
+    }
 
-        return NULL;
+    return NULL;
 }

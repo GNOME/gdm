@@ -40,33 +40,33 @@ _gdm_profile_log (const char *func,
                   const char *format,
                   ...)
 {
-        va_list args;
-        g_autofree char *str = NULL;
-        g_autofree char *formatted = NULL;
-        const char *prgname;
+    va_list args;
+    g_autofree char *str = NULL;
+    g_autofree char *formatted = NULL;
+    const char *prgname;
 
-        if (format == NULL) {
-                formatted = g_strdup ("");
-        } else {
-                va_start (args, format);
-                formatted = g_strdup_vprintf (format, args);
-                va_end (args);
-        }
+    if (format == NULL) {
+        formatted = g_strdup ("");
+    } else {
+        va_start (args, format);
+        formatted = g_strdup_vprintf (format, args);
+        va_end (args);
+    }
 
-        prgname = g_get_prgname();
+    prgname = g_get_prgname ();
 
-        if (func != NULL) {
-                str = g_strdup_printf ("MARK: %s %s: %s %s",
-                                       prgname ? prgname : "(null)",
-                                       func,
-                                       note ? note : "",
-                                       formatted);
-        } else {
-                str = g_strdup_printf ("MARK: %s: %s %s",
-                                       prgname ? prgname : "(null)",
-                                       note ? note : "",
-                                       formatted);
-        }
+    if (func != NULL) {
+        str = g_strdup_printf ("MARK: %s %s: %s %s",
+                               prgname ? prgname : "(null)",
+                               func,
+                               note ? note : "",
+                               formatted);
+    } else {
+        str = g_strdup_printf ("MARK: %s: %s %s",
+                               prgname ? prgname : "(null)",
+                               note ? note : "",
+                               formatted);
+    }
 
-        g_access (str, F_OK);
+    g_access (str, F_OK);
 }

@@ -29,40 +29,41 @@ static gboolean no_fork = FALSE;
 static gboolean verbose = FALSE;
 
 static GOptionEntry entries[] = {
-        {"no-fork", 0, 0, G_OPTION_ARG_NONE, &no_fork, "Don't fork individual tests", NULL},
-        {"verbose", 0, 0, G_OPTION_ARG_NONE, &verbose, "Enable verbose output", NULL},
-        {NULL}
+    {"no-fork", 0, 0, G_OPTION_ARG_NONE, &no_fork, "Don't fork individual tests", NULL},
+    {"verbose", 0, 0, G_OPTION_ARG_NONE, &verbose, "Enable verbose output", NULL},
+    {NULL}
 };
 
 int
-main (int argc, char **argv)
+main (int    argc,
+      char **argv)
 {
-        GOptionContext *context;
-        SRunner        *r;
-        int             failed;
-        GError         *error;
+    GOptionContext *context;
+    SRunner *r;
+    int failed;
+    GError *error;
 
-        context = g_option_context_new ("");
-        g_option_context_add_main_entries (context, entries, NULL);
-        error = NULL;
-        g_option_context_parse (context, &argc, &argv, &error);
-        g_option_context_free (context);
+    context = g_option_context_new ("");
+    g_option_context_add_main_entries (context, entries, NULL);
+    error = NULL;
+    g_option_context_parse (context, &argc, &argv, &error);
+    g_option_context_free (context);
 
-        if (error != NULL) {
-                g_warning ("%s", error->message);
-                g_error_free (error);
-                exit (EXIT_FAILURE);
-        }
+    if (error != NULL) {
+        g_warning ("%s", error->message);
+        g_error_free (error);
+        exit (EXIT_FAILURE);
+    }
 
-        r = srunner_create (suite_common ());
+    r = srunner_create (suite_common ());
 
-        if (no_fork) {
-                srunner_set_fork_status (r, CK_NOFORK);
-        }
+    if (no_fork) {
+        srunner_set_fork_status (r, CK_NOFORK);
+    }
 
-        srunner_run_all (r, verbose ? CK_VERBOSE : CK_NORMAL);
-        failed = srunner_ntests_failed (r);
-        srunner_free (r);
+    srunner_run_all (r, verbose ? CK_VERBOSE : CK_NORMAL);
+    failed = srunner_ntests_failed (r);
+    srunner_free (r);
 
-        return failed != 0;
+    return failed != 0;
 }

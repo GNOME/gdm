@@ -48,150 +48,150 @@
 
 typedef struct _GdmDisplayPrivate
 {
-        GObject               parent;
+    GObject parent;
 
-        char                 *id;
-        char                 *seat_id;
-        char                 *session_id;
-        char                 *session_class;
+    char *id;
+    char *seat_id;
+    char *session_id;
+    char *session_class;
 
-        char                 *remote_hostname;
-        int                   status;
-        time_t                creation_time;
+    char *remote_hostname;
+    int status;
+    time_t creation_time;
 
-        char                 *autologin_user;
+    char *autologin_user;
 
-        guint                 finish_idle_id;
+    guint finish_idle_id;
 
-        GDBusConnection      *connection;
+    GDBusConnection *connection;
 
-        GdmDBusDisplay       *display_skeleton;
-        GDBusObjectSkeleton  *object_skeleton;
+    GdmDBusDisplay *display_skeleton;
+    GDBusObjectSkeleton *object_skeleton;
 
-        GDBusProxy           *accountsservice_proxy;
+    GDBusProxy *accountsservice_proxy;
 
-        /* this spawns and controls the greeter session */
-        GdmLaunchEnvironment *launch_environment;
+    /* this spawns and controls the greeter session */
+    GdmLaunchEnvironment *launch_environment;
 
-        guint                 is_local : 1;
-        guint                 is_initial : 1;
-        guint                 allow_timed_login : 1;
-        guint                 have_existing_user_accounts : 1;
-        guint                 doing_initial_setup : 1;
-        guint                 session_registered : 1;
-        guint                 is_exported : 1;
+    guint is_local : 1;
+    guint is_initial : 1;
+    guint allow_timed_login : 1;
+    guint have_existing_user_accounts : 1;
+    guint doing_initial_setup : 1;
+    guint session_registered : 1;
+    guint is_exported : 1;
 
-        GStrv                 supported_session_types;
+    GStrv supported_session_types;
 } GdmDisplayPrivate;
 
 enum {
-        PROP_0,
-        PROP_ID,
-        PROP_STATUS,
-        PROP_SEAT_ID,
-        PROP_SESSION_ID,
-        PROP_SESSION_CLASS,
-        PROP_REMOTE_HOSTNAME,
-        PROP_IS_LOCAL,
-        PROP_LAUNCH_ENVIRONMENT,
-        PROP_IS_INITIAL,
-        PROP_AUTOLOGIN_USER,
-        PROP_ALLOW_TIMED_LOGIN,
-        PROP_HAVE_EXISTING_USER_ACCOUNTS,
-        PROP_DOING_INITIAL_SETUP,
-        PROP_SESSION_REGISTERED,
-        PROP_SUPPORTED_SESSION_TYPES,
-        PROP_IS_EXPORTED,
-        N_PROPS
+    PROP_0,
+    PROP_ID,
+    PROP_STATUS,
+    PROP_SEAT_ID,
+    PROP_SESSION_ID,
+    PROP_SESSION_CLASS,
+    PROP_REMOTE_HOSTNAME,
+    PROP_IS_LOCAL,
+    PROP_LAUNCH_ENVIRONMENT,
+    PROP_IS_INITIAL,
+    PROP_AUTOLOGIN_USER,
+    PROP_ALLOW_TIMED_LOGIN,
+    PROP_HAVE_EXISTING_USER_ACCOUNTS,
+    PROP_DOING_INITIAL_SETUP,
+    PROP_SESSION_REGISTERED,
+    PROP_SUPPORTED_SESSION_TYPES,
+    PROP_IS_EXPORTED,
+    N_PROPS
 };
 
 static GParamSpec *props[N_PROPS] = { NULL, };
 
-static void     gdm_display_class_init  (GdmDisplayClass *klass);
-static void     gdm_display_init        (GdmDisplay      *self);
-static void     gdm_display_finalize    (GObject         *object);
-static void     queue_finish            (GdmDisplay      *self);
-static void     _gdm_display_set_status (GdmDisplay *self,
-                                         int         status);
+static void gdm_display_class_init (GdmDisplayClass *klass);
+static void gdm_display_init (GdmDisplay *self);
+static void gdm_display_finalize (GObject *object);
+static void queue_finish (GdmDisplay *self);
+static void _gdm_display_set_status (GdmDisplay *self,
+                                     int         status);
 static gboolean wants_initial_setup (GdmDisplay *self);
 G_DEFINE_ABSTRACT_TYPE_WITH_PRIVATE (GdmDisplay, gdm_display, G_TYPE_OBJECT)
 
 GQuark
 gdm_display_error_quark (void)
 {
-        static GQuark ret = 0;
-        if (ret == 0) {
-                ret = g_quark_from_static_string ("gdm_display_error");
-        }
+    static GQuark ret = 0;
+    if (ret == 0) {
+        ret = g_quark_from_static_string ("gdm_display_error");
+    }
 
-        return ret;
+    return ret;
 }
 
 time_t
 gdm_display_get_creation_time (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), 0);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), 0);
 
-        priv = gdm_display_get_instance_private (self);
-        return priv->creation_time;
+    priv = gdm_display_get_instance_private (self);
+    return priv->creation_time;
 }
 
 int
 gdm_display_get_status (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), 0);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), 0);
 
-        priv = gdm_display_get_instance_private (self);
-        return priv->status;
+    priv = gdm_display_get_instance_private (self);
+    return priv->status;
 }
 
 const char *
 gdm_display_get_session_id (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), NULL);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), NULL);
 
-        priv = gdm_display_get_instance_private (self);
-        return priv->session_id;
+    priv = gdm_display_get_instance_private (self);
+    return priv->session_id;
 }
 
 gboolean
-gdm_display_get_remote_hostname (GdmDisplay *self,
-                                 char      **hostname,
-                                 GError    **error)
+gdm_display_get_remote_hostname (GdmDisplay  *self,
+                                 char       **hostname,
+                                 GError     **error)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
 
-        priv = gdm_display_get_instance_private (self);
-        if (hostname != NULL) {
-                *hostname = g_strdup (priv->remote_hostname);
-        }
+    priv = gdm_display_get_instance_private (self);
+    if (hostname != NULL) {
+        *hostname = g_strdup (priv->remote_hostname);
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
-gdm_display_get_seat_id (GdmDisplay *self,
-                         char      **seat_id,
-                         GError    **error)
+gdm_display_get_seat_id (GdmDisplay  *self,
+                         char       **seat_id,
+                         GError     **error)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
 
-        priv = gdm_display_get_instance_private (self);
-        if (seat_id != NULL) {
-                *seat_id = g_strdup (priv->seat_id);
-        }
+    priv = gdm_display_get_instance_private (self);
+    if (seat_id != NULL) {
+        *seat_id = g_strdup (priv->seat_id);
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
@@ -199,345 +199,345 @@ gdm_display_is_initial (GdmDisplay  *self,
                         gboolean    *is_initial,
                         GError     **error)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
 
-        priv = gdm_display_get_instance_private (self);
-        if (is_initial != NULL) {
-                *is_initial = priv->is_initial;
-        }
+    priv = gdm_display_get_instance_private (self);
+    if (is_initial != NULL) {
+        *is_initial = priv->is_initial;
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 static gboolean
 finish_idle (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        priv->finish_idle_id = 0;
-        /* finish may end up finalizing object */
-        gdm_display_finish (self);
-        return FALSE;
+    priv = gdm_display_get_instance_private (self);
+    priv->finish_idle_id = 0;
+    /* finish may end up finalizing object */
+    gdm_display_finish (self);
+    return FALSE;
 }
 
 static void
 queue_finish (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        if (priv->finish_idle_id == 0) {
-                priv->finish_idle_id = g_idle_add ((GSourceFunc)finish_idle, self);
-        }
+    priv = gdm_display_get_instance_private (self);
+    if (priv->finish_idle_id == 0) {
+        priv->finish_idle_id = g_idle_add ((GSourceFunc)finish_idle, self);
+    }
 }
 
 static void
 _gdm_display_set_status (GdmDisplay *self,
                          int         status)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        if (status != priv->status) {
-                priv->status = status;
-                g_object_notify_by_pspec (G_OBJECT (self), props[PROP_STATUS]);
-        }
+    priv = gdm_display_get_instance_private (self);
+    if (status != priv->status) {
+        priv->status = status;
+        g_object_notify_by_pspec (G_OBJECT (self), props[PROP_STATUS]);
+    }
 }
 
 static gboolean
 gdm_display_real_prepare (GdmDisplay *self)
 {
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
 
-        g_debug ("GdmDisplay: prepare display");
+    g_debug ("GdmDisplay: prepare display");
 
-        _gdm_display_set_status (self, GDM_DISPLAY_PREPARED);
+    _gdm_display_set_status (self, GDM_DISPLAY_PREPARED);
 
-        return TRUE;
+    return TRUE;
 }
 
 static void
 gdm_display_real_export (GdmDisplay               *self,
                          GDBusObjectManagerServer *object_manager)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        g_dbus_object_manager_server_export (object_manager, priv->object_skeleton);
+    g_dbus_object_manager_server_export (object_manager, priv->object_skeleton);
 
-        priv->is_exported = TRUE;
-        g_object_notify_by_pspec (G_OBJECT (self), props[PROP_IS_EXPORTED]);
+    priv->is_exported = TRUE;
+    g_object_notify_by_pspec (G_OBJECT (self), props[PROP_IS_EXPORTED]);
 }
 
 static gboolean
 look_for_existing_users_sync (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
-        g_autoptr(GError) error = NULL;
-        g_autoptr(GVariant) call_result = NULL;
-        g_autoptr(GVariant) user_list = NULL;
+    GdmDisplayPrivate *priv;
+    g_autoptr (GError) error = NULL;
+    g_autoptr (GVariant) call_result = NULL;
+    g_autoptr (GVariant) user_list = NULL;
 
-        priv = gdm_display_get_instance_private (self);
-        priv->accountsservice_proxy = g_dbus_proxy_new_sync (priv->connection,
-                                                             0, NULL,
-                                                             "org.freedesktop.Accounts",
-                                                             "/org/freedesktop/Accounts",
-                                                             "org.freedesktop.Accounts",
-                                                             NULL,
-                                                             &error);
+    priv = gdm_display_get_instance_private (self);
+    priv->accountsservice_proxy = g_dbus_proxy_new_sync (priv->connection,
+                                                         0, NULL,
+                                                         "org.freedesktop.Accounts",
+                                                         "/org/freedesktop/Accounts",
+                                                         "org.freedesktop.Accounts",
+                                                         NULL,
+                                                         &error);
 
-        if (!priv->accountsservice_proxy) {
-                g_critical ("Failed to contact accountsservice: %s", error->message);
-                return FALSE;
-        }
+    if (!priv->accountsservice_proxy) {
+        g_critical ("Failed to contact accountsservice: %s", error->message);
+        return FALSE;
+    }
 
-        call_result = g_dbus_proxy_call_sync (priv->accountsservice_proxy,
-                                              "ListCachedUsers",
-                                              NULL,
-                                              0,
-                                              -1,
-                                              NULL,
-                                              &error);
+    call_result = g_dbus_proxy_call_sync (priv->accountsservice_proxy,
+                                          "ListCachedUsers",
+                                          NULL,
+                                          0,
+                                          -1,
+                                          NULL,
+                                          &error);
 
-        if (!call_result) {
-                g_critical ("Failed to list cached users: %s", error->message);
-                return FALSE;
-        }
+    if (!call_result) {
+        g_critical ("Failed to list cached users: %s", error->message);
+        return FALSE;
+    }
 
-        g_variant_get (call_result, "(@ao)", &user_list);
-        priv->have_existing_user_accounts = g_variant_n_children (user_list) > 0;
+    g_variant_get (call_result, "(@ao)", &user_list);
+    priv->have_existing_user_accounts = g_variant_n_children (user_list) > 0;
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
 gdm_display_prepare (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
-        gboolean ret;
+    GdmDisplayPrivate *priv;
+    gboolean ret;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        g_debug ("GdmDisplay: Preparing display: %s", priv->id);
+    g_debug ("GdmDisplay: Preparing display: %s", priv->id);
 
-        /* FIXME: we should probably do this in a more global place,
-         * asynchronously
-         */
-        if (!look_for_existing_users_sync (self)) {
-                exit (EXIT_FAILURE);
-        }
+    /* FIXME: we should probably do this in a more global place,
+     * asynchronously
+     */
+    if (!look_for_existing_users_sync (self)) {
+        exit (EXIT_FAILURE);
+    }
 
-        priv->doing_initial_setup = wants_initial_setup (self);
+    priv->doing_initial_setup = wants_initial_setup (self);
 
-        g_object_ref (self);
-        ret = GDM_DISPLAY_GET_CLASS (self)->prepare (self);
-        g_object_unref (self);
+    g_object_ref (self);
+    ret = GDM_DISPLAY_GET_CLASS (self)->prepare (self);
+    g_object_unref (self);
 
-        return ret;
+    return ret;
 }
 
 gboolean
 gdm_display_finish (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        g_clear_handle_id (&priv->finish_idle_id, g_source_remove);
+    g_clear_handle_id (&priv->finish_idle_id, g_source_remove);
 
-        _gdm_display_set_status (self, GDM_DISPLAY_FINISHED);
+    _gdm_display_set_status (self, GDM_DISPLAY_FINISHED);
 
-        g_debug ("GdmDisplay: finish display");
+    g_debug ("GdmDisplay: finish display");
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
 gdm_display_unmanage (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        if (!priv->session_registered) {
-                g_warning ("GdmDisplay: Session never registered, failing");
-                _gdm_display_set_status (self, GDM_DISPLAY_FAILED);
-        } else {
-                _gdm_display_set_status (self, GDM_DISPLAY_UNMANAGED);
-        }
+    if (!priv->session_registered) {
+        g_warning ("GdmDisplay: Session never registered, failing");
+        _gdm_display_set_status (self, GDM_DISPLAY_FAILED);
+    } else {
+        _gdm_display_set_status (self, GDM_DISPLAY_UNMANAGED);
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
-gdm_display_get_id (GdmDisplay         *self,
-                    char              **id,
-                    GError            **error)
+gdm_display_get_id (GdmDisplay  *self,
+                    char       **id,
+                    GError     **error)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
 
-        priv = gdm_display_get_instance_private (self);
-        if (id != NULL) {
-                *id = g_strdup (priv->id);
-        }
+    priv = gdm_display_get_instance_private (self);
+    if (id != NULL) {
+        *id = g_strdup (priv->id);
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
-gdm_display_is_local (GdmDisplay *self,
-                      gboolean   *local,
-                      GError    **error)
+gdm_display_is_local (GdmDisplay  *self,
+                      gboolean    *local,
+                      GError     **error)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
 
-        priv = gdm_display_get_instance_private (self);
-        if (local != NULL) {
-                *local = priv->is_local;
-        }
+    priv = gdm_display_get_instance_private (self);
+    if (local != NULL) {
+        *local = priv->is_local;
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 static void
-_gdm_display_set_id (GdmDisplay     *self,
-                     const char     *id)
+_gdm_display_set_id (GdmDisplay *self,
+                     const char *id)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        g_debug ("GdmDisplay: id: %s", id);
-        g_free (priv->id);
-        priv->id = g_strdup (id);
+    priv = gdm_display_get_instance_private (self);
+    g_debug ("GdmDisplay: id: %s", id);
+    g_free (priv->id);
+    priv->id = g_strdup (id);
 }
 
 static void
-_gdm_display_set_seat_id (GdmDisplay     *self,
-                          const char     *seat_id)
+_gdm_display_set_seat_id (GdmDisplay *self,
+                          const char *seat_id)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        g_debug ("GdmDisplay: seat id: %s", seat_id);
-        g_free (priv->seat_id);
-        priv->seat_id = g_strdup (seat_id);
+    priv = gdm_display_get_instance_private (self);
+    g_debug ("GdmDisplay: seat id: %s", seat_id);
+    g_free (priv->seat_id);
+    priv->seat_id = g_strdup (seat_id);
 }
 
 static void
-_gdm_display_set_session_id (GdmDisplay     *self,
-                             const char     *session_id)
+_gdm_display_set_session_id (GdmDisplay *self,
+                             const char *session_id)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        g_debug ("GdmDisplay: session id: %s", session_id);
-        g_free (priv->session_id);
-        priv->session_id = g_strdup (session_id);
+    priv = gdm_display_get_instance_private (self);
+    g_debug ("GdmDisplay: session id: %s", session_id);
+    g_free (priv->session_id);
+    priv->session_id = g_strdup (session_id);
 }
 
 static void
 _gdm_display_set_session_class (GdmDisplay *self,
                                 const char *session_class)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        g_debug ("GdmDisplay: session class: %s", session_class);
-        g_free (priv->session_class);
-        priv->session_class = g_strdup (session_class);
+    priv = gdm_display_get_instance_private (self);
+    g_debug ("GdmDisplay: session class: %s", session_class);
+    g_free (priv->session_class);
+    priv->session_class = g_strdup (session_class);
 }
 
 static void
-_gdm_display_set_remote_hostname (GdmDisplay     *self,
-                                  const char     *hostname)
+_gdm_display_set_remote_hostname (GdmDisplay *self,
+                                  const char *hostname)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        g_free (priv->remote_hostname);
-        priv->remote_hostname = g_strdup (hostname);
+    priv = gdm_display_get_instance_private (self);
+    g_free (priv->remote_hostname);
+    priv->remote_hostname = g_strdup (hostname);
 }
 
 static void
-_gdm_display_set_is_local (GdmDisplay     *self,
-                           gboolean        is_local)
+_gdm_display_set_is_local (GdmDisplay *self,
+                           gboolean    is_local)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        g_debug ("GdmDisplay: local: %s", is_local? "yes" : "no");
-        priv->is_local = is_local;
+    priv = gdm_display_get_instance_private (self);
+    g_debug ("GdmDisplay: local: %s", is_local? "yes" : "no");
+    priv->is_local = is_local;
 }
 
 static void
 _gdm_display_set_autologin_user (GdmDisplay *self,
                                  const char *user)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        g_debug ("GdmDisplay: autologin user: %s", user);
-        g_set_str (&priv->autologin_user, user);
+    priv = gdm_display_get_instance_private (self);
+    g_debug ("GdmDisplay: autologin user: %s", user);
+    g_set_str (&priv->autologin_user, user);
 }
 
 static void
-_gdm_display_set_session_registered (GdmDisplay     *self,
-                                     gboolean        registered)
+_gdm_display_set_session_registered (GdmDisplay *self,
+                                     gboolean    registered)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        g_debug ("GdmDisplay: session registered: %s", registered? "yes" : "no");
-        priv->session_registered = registered;
+    priv = gdm_display_get_instance_private (self);
+    g_debug ("GdmDisplay: session registered: %s", registered? "yes" : "no");
+    priv->session_registered = registered;
 }
 
 static void
 _gdm_display_set_launch_environment (GdmDisplay           *self,
                                      GdmLaunchEnvironment *launch_environment)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        g_clear_object (&priv->launch_environment);
+    g_clear_object (&priv->launch_environment);
 
-        priv->launch_environment = g_object_ref (launch_environment);
+    priv->launch_environment = g_object_ref (launch_environment);
 }
 
 static void
-_gdm_display_set_is_initial (GdmDisplay     *self,
-                             gboolean        initial)
+_gdm_display_set_is_initial (GdmDisplay *self,
+                             gboolean    initial)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        g_debug ("GdmDisplay: initial: %s", initial? "yes" : "no");
-        priv->is_initial = initial;
+    priv = gdm_display_get_instance_private (self);
+    g_debug ("GdmDisplay: initial: %s", initial? "yes" : "no");
+    priv->is_initial = initial;
 }
 
 static void
-_gdm_display_set_allow_timed_login (GdmDisplay     *self,
-                                    gboolean        allow_timed_login)
+_gdm_display_set_allow_timed_login (GdmDisplay *self,
+                                    gboolean    allow_timed_login)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
-        g_debug ("GdmDisplay: allow timed login: %s", allow_timed_login? "yes" : "no");
-        priv->allow_timed_login = allow_timed_login;
+    priv = gdm_display_get_instance_private (self);
+    g_debug ("GdmDisplay: allow timed login: %s", allow_timed_login? "yes" : "no");
+    priv->allow_timed_login = allow_timed_login;
 }
 
 static void
@@ -545,139 +545,140 @@ _gdm_display_set_supported_session_types (GdmDisplay         *self,
                                           const char * const *supported_session_types)
 
 {
-        GdmDisplayPrivate *priv;
-        g_autofree char *supported_session_types_string = NULL;
+    GdmDisplayPrivate *priv;
+    g_autofree char *supported_session_types_string = NULL;
 
-	if (supported_session_types != NULL)
-          supported_session_types_string = g_strjoinv (":", (GStrv) supported_session_types);
+    if (supported_session_types != NULL) {
+        supported_session_types_string = g_strjoinv (":", (GStrv) supported_session_types);
+    }
 
-        priv = gdm_display_get_instance_private (self);
-        g_debug ("GdmDisplay: supported session types: %s", supported_session_types_string);
-        g_strfreev (priv->supported_session_types);
-        priv->supported_session_types = g_strdupv ((GStrv) supported_session_types);
+    priv = gdm_display_get_instance_private (self);
+    g_debug ("GdmDisplay: supported session types: %s", supported_session_types_string);
+    g_strfreev (priv->supported_session_types);
+    priv->supported_session_types = g_strdupv ((GStrv) supported_session_types);
 }
 
 static void
-gdm_display_set_property (GObject        *object,
-                          guint           prop_id,
-                          const GValue   *value,
-                          GParamSpec     *pspec)
+gdm_display_set_property (GObject      *object,
+                          guint         prop_id,
+                          const GValue *value,
+                          GParamSpec   *pspec)
 {
-        GdmDisplay *self;
+    GdmDisplay *self;
 
-        self = GDM_DISPLAY (object);
+    self = GDM_DISPLAY (object);
 
-        switch (prop_id) {
-        case PROP_ID:
-                _gdm_display_set_id (self, g_value_get_string (value));
-                break;
-        case PROP_STATUS:
-                _gdm_display_set_status (self, g_value_get_int (value));
-                break;
-        case PROP_SEAT_ID:
-                _gdm_display_set_seat_id (self, g_value_get_string (value));
-                break;
-        case PROP_SESSION_ID:
-                _gdm_display_set_session_id (self, g_value_get_string (value));
-                break;
-        case PROP_SESSION_CLASS:
-                _gdm_display_set_session_class (self, g_value_get_string (value));
-                break;
-        case PROP_REMOTE_HOSTNAME:
-                _gdm_display_set_remote_hostname (self, g_value_get_string (value));
-                break;
-        case PROP_IS_LOCAL:
-                _gdm_display_set_is_local (self, g_value_get_boolean (value));
-                break;
-        case PROP_AUTOLOGIN_USER:
-                _gdm_display_set_autologin_user (self, g_value_get_string (value));
-                break;
-        case PROP_ALLOW_TIMED_LOGIN:
-                _gdm_display_set_allow_timed_login (self, g_value_get_boolean (value));
-                break;
-        case PROP_LAUNCH_ENVIRONMENT:
-                _gdm_display_set_launch_environment (self, g_value_get_object (value));
-                break;
-        case PROP_IS_INITIAL:
-                _gdm_display_set_is_initial (self, g_value_get_boolean (value));
-                break;
-        case PROP_SESSION_REGISTERED:
-                _gdm_display_set_session_registered (self, g_value_get_boolean (value));
-                break;
-        case PROP_SUPPORTED_SESSION_TYPES:
-                _gdm_display_set_supported_session_types (self, g_value_get_boxed (value));
-                break;
-        default:
-                G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
-                break;
-        }
+    switch (prop_id) {
+    case PROP_ID:
+        _gdm_display_set_id (self, g_value_get_string (value));
+        break;
+    case PROP_STATUS:
+        _gdm_display_set_status (self, g_value_get_int (value));
+        break;
+    case PROP_SEAT_ID:
+        _gdm_display_set_seat_id (self, g_value_get_string (value));
+        break;
+    case PROP_SESSION_ID:
+        _gdm_display_set_session_id (self, g_value_get_string (value));
+        break;
+    case PROP_SESSION_CLASS:
+        _gdm_display_set_session_class (self, g_value_get_string (value));
+        break;
+    case PROP_REMOTE_HOSTNAME:
+        _gdm_display_set_remote_hostname (self, g_value_get_string (value));
+        break;
+    case PROP_IS_LOCAL:
+        _gdm_display_set_is_local (self, g_value_get_boolean (value));
+        break;
+    case PROP_AUTOLOGIN_USER:
+        _gdm_display_set_autologin_user (self, g_value_get_string (value));
+        break;
+    case PROP_ALLOW_TIMED_LOGIN:
+        _gdm_display_set_allow_timed_login (self, g_value_get_boolean (value));
+        break;
+    case PROP_LAUNCH_ENVIRONMENT:
+        _gdm_display_set_launch_environment (self, g_value_get_object (value));
+        break;
+    case PROP_IS_INITIAL:
+        _gdm_display_set_is_initial (self, g_value_get_boolean (value));
+        break;
+    case PROP_SESSION_REGISTERED:
+        _gdm_display_set_session_registered (self, g_value_get_boolean (value));
+        break;
+    case PROP_SUPPORTED_SESSION_TYPES:
+        _gdm_display_set_supported_session_types (self, g_value_get_boxed (value));
+        break;
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+        break;
+    }
 }
 
 static void
-gdm_display_get_property (GObject        *object,
-                          guint           prop_id,
-                          GValue         *value,
-                          GParamSpec     *pspec)
+gdm_display_get_property (GObject    *object,
+                          guint       prop_id,
+                          GValue     *value,
+                          GParamSpec *pspec)
 {
-        GdmDisplay *self;
-        GdmDisplayPrivate *priv;
+    GdmDisplay *self;
+    GdmDisplayPrivate *priv;
 
-        self = GDM_DISPLAY (object);
-        priv = gdm_display_get_instance_private (self);
+    self = GDM_DISPLAY (object);
+    priv = gdm_display_get_instance_private (self);
 
-        switch (prop_id) {
-        case PROP_ID:
-                g_value_set_string (value, priv->id);
-                break;
-        case PROP_STATUS:
-                g_value_set_int (value, priv->status);
-                break;
-        case PROP_SEAT_ID:
-                g_value_set_string (value, priv->seat_id);
-                break;
-        case PROP_SESSION_ID:
-                g_value_set_string (value, priv->session_id);
-                break;
-        case PROP_SESSION_CLASS:
-                g_value_set_string (value, priv->session_class);
-                break;
-        case PROP_REMOTE_HOSTNAME:
-                g_value_set_string (value, priv->remote_hostname);
-                break;
-        case PROP_IS_LOCAL:
-                g_value_set_boolean (value, priv->is_local);
-                break;
-        case PROP_AUTOLOGIN_USER:
-                g_value_set_string (value, priv->autologin_user);
-                break;
-        case PROP_LAUNCH_ENVIRONMENT:
-                g_value_set_object (value, priv->launch_environment);
-                break;
-        case PROP_IS_INITIAL:
-                g_value_set_boolean (value, priv->is_initial);
-                break;
-        case PROP_HAVE_EXISTING_USER_ACCOUNTS:
-                g_value_set_boolean (value, priv->have_existing_user_accounts);
-                break;
-        case PROP_DOING_INITIAL_SETUP:
-                g_value_set_boolean (value, priv->doing_initial_setup);
-                break;
-        case PROP_SESSION_REGISTERED:
-                g_value_set_boolean (value, priv->session_registered);
-                break;
-        case PROP_ALLOW_TIMED_LOGIN:
-                g_value_set_boolean (value, priv->allow_timed_login);
-                break;
-        case PROP_SUPPORTED_SESSION_TYPES:
-                g_value_set_boxed (value, priv->supported_session_types);
-                break;
-        case PROP_IS_EXPORTED:
-                g_value_set_boolean (value, priv->is_exported);
-                break;
-        default:
-                G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
-                break;
-        }
+    switch (prop_id) {
+    case PROP_ID:
+        g_value_set_string (value, priv->id);
+        break;
+    case PROP_STATUS:
+        g_value_set_int (value, priv->status);
+        break;
+    case PROP_SEAT_ID:
+        g_value_set_string (value, priv->seat_id);
+        break;
+    case PROP_SESSION_ID:
+        g_value_set_string (value, priv->session_id);
+        break;
+    case PROP_SESSION_CLASS:
+        g_value_set_string (value, priv->session_class);
+        break;
+    case PROP_REMOTE_HOSTNAME:
+        g_value_set_string (value, priv->remote_hostname);
+        break;
+    case PROP_IS_LOCAL:
+        g_value_set_boolean (value, priv->is_local);
+        break;
+    case PROP_AUTOLOGIN_USER:
+        g_value_set_string (value, priv->autologin_user);
+        break;
+    case PROP_LAUNCH_ENVIRONMENT:
+        g_value_set_object (value, priv->launch_environment);
+        break;
+    case PROP_IS_INITIAL:
+        g_value_set_boolean (value, priv->is_initial);
+        break;
+    case PROP_HAVE_EXISTING_USER_ACCOUNTS:
+        g_value_set_boolean (value, priv->have_existing_user_accounts);
+        break;
+    case PROP_DOING_INITIAL_SETUP:
+        g_value_set_boolean (value, priv->doing_initial_setup);
+        break;
+    case PROP_SESSION_REGISTERED:
+        g_value_set_boolean (value, priv->session_registered);
+        break;
+    case PROP_ALLOW_TIMED_LOGIN:
+        g_value_set_boolean (value, priv->allow_timed_login);
+        break;
+    case PROP_SUPPORTED_SESSION_TYPES:
+        g_value_set_boxed (value, priv->supported_session_types);
+        break;
+    case PROP_IS_EXPORTED:
+        g_value_set_boolean (value, priv->is_exported);
+        break;
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+        break;
+    }
 }
 
 static gboolean
@@ -685,13 +686,13 @@ handle_get_id (GdmDBusDisplay        *skeleton,
                GDBusMethodInvocation *invocation,
                GdmDisplay            *self)
 {
-        g_autofree char *id = NULL;
+    g_autofree char *id = NULL;
 
-        gdm_display_get_id (self, &id, NULL);
+    gdm_display_get_id (self, &id, NULL);
 
-        gdm_dbus_display_complete_get_id (skeleton, invocation, id);
+    gdm_dbus_display_complete_get_id (skeleton, invocation, id);
 
-        return TRUE;
+    return TRUE;
 }
 
 static gboolean
@@ -699,15 +700,15 @@ handle_get_remote_hostname (GdmDBusDisplay        *skeleton,
                             GDBusMethodInvocation *invocation,
                             GdmDisplay            *self)
 {
-        g_autofree char *hostname = NULL;
+    g_autofree char *hostname = NULL;
 
-        gdm_display_get_remote_hostname (self, &hostname, NULL);
+    gdm_display_get_remote_hostname (self, &hostname, NULL);
 
-        gdm_dbus_display_complete_get_remote_hostname (skeleton,
-                                                       invocation,
-                                                       hostname ? hostname : "");
+    gdm_dbus_display_complete_get_remote_hostname (skeleton,
+                                                   invocation,
+                                                   hostname ? hostname : "");
 
-        return TRUE;
+    return TRUE;
 }
 
 static gboolean
@@ -715,16 +716,17 @@ handle_get_seat_id (GdmDBusDisplay        *skeleton,
                     GDBusMethodInvocation *invocation,
                     GdmDisplay            *self)
 {
-        g_autofree char *seat_id = NULL;
+    g_autofree char *seat_id = NULL;
 
-        gdm_display_get_seat_id (self, &seat_id, NULL);
+    gdm_display_get_seat_id (self, &seat_id, NULL);
 
-        if (seat_id == NULL) {
-                seat_id = g_strdup ("");
-        }
-        gdm_dbus_display_complete_get_seat_id (skeleton, invocation, seat_id);
+    if (seat_id == NULL) {
+        seat_id = g_strdup ("");
+    }
 
-        return TRUE;
+    gdm_dbus_display_complete_get_seat_id (skeleton, invocation, seat_id);
+
+    return TRUE;
 }
 
 static gboolean
@@ -732,14 +734,14 @@ handle_get_session_id (GdmDBusDisplay        *skeleton,
                        GDBusMethodInvocation *invocation,
                        GdmDisplay            *self)
 {
-        GdmDisplayPrivate *priv = gdm_display_get_instance_private (self);
+    GdmDisplayPrivate *priv = gdm_display_get_instance_private (self);
 
-        gdm_dbus_display_complete_get_session_id (skeleton,
-                                                  invocation,
-                                                  priv->session_id ?
-                                                  priv->session_id : "");
+    gdm_dbus_display_complete_get_session_id (skeleton,
+                                              invocation,
+                                              priv->session_id ?
+                                              priv->session_id : "");
 
-        return TRUE;
+    return TRUE;
 }
 
 static gboolean
@@ -747,13 +749,13 @@ handle_is_local (GdmDBusDisplay        *skeleton,
                  GDBusMethodInvocation *invocation,
                  GdmDisplay            *self)
 {
-        gboolean is_local = FALSE;
+    gboolean is_local = FALSE;
 
-        gdm_display_is_local (self, &is_local, NULL);
+    gdm_display_is_local (self, &is_local, NULL);
 
-        gdm_dbus_display_complete_is_local (skeleton, invocation, is_local);
+    gdm_dbus_display_complete_is_local (skeleton, invocation, is_local);
 
-        return TRUE;
+    return TRUE;
 }
 
 static gboolean
@@ -761,49 +763,49 @@ handle_is_initial (GdmDBusDisplay        *skeleton,
                    GDBusMethodInvocation *invocation,
                    GdmDisplay            *self)
 {
-        gboolean is_initial = FALSE;
+    gboolean is_initial = FALSE;
 
-        gdm_display_is_initial (self, &is_initial, NULL);
+    gdm_display_is_initial (self, &is_initial, NULL);
 
-        gdm_dbus_display_complete_is_initial (skeleton, invocation, is_initial);
+    gdm_dbus_display_complete_is_initial (skeleton, invocation, is_initial);
 
-        return TRUE;
+    return TRUE;
 }
 
 static gboolean
 register_display (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
-        g_autoptr(GError) error = NULL;
+    GdmDisplayPrivate *priv;
+    g_autoptr (GError) error = NULL;
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        priv->connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
-        if (priv->connection == NULL) {
-                g_critical ("error getting system bus: %s", error->message);
-                exit (EXIT_FAILURE);
-        }
+    priv->connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
+    if (priv->connection == NULL) {
+        g_critical ("error getting system bus: %s", error->message);
+        exit (EXIT_FAILURE);
+    }
 
-        priv->object_skeleton = g_dbus_object_skeleton_new (priv->id);
-        priv->display_skeleton = GDM_DBUS_DISPLAY (gdm_dbus_display_skeleton_new ());
+    priv->object_skeleton = g_dbus_object_skeleton_new (priv->id);
+    priv->display_skeleton = GDM_DBUS_DISPLAY (gdm_dbus_display_skeleton_new ());
 
-        g_signal_connect_object (priv->display_skeleton, "handle-get-id",
-                                 G_CALLBACK (handle_get_id), self, 0);
-        g_signal_connect_object (priv->display_skeleton, "handle-get-remote-hostname",
-                                 G_CALLBACK (handle_get_remote_hostname), self, 0);
-        g_signal_connect_object (priv->display_skeleton, "handle-get-seat-id",
-                                 G_CALLBACK (handle_get_seat_id), self, 0);
-        g_signal_connect_object (priv->display_skeleton, "handle-get-session-id",
-                                 G_CALLBACK (handle_get_session_id), self, 0);
-        g_signal_connect_object (priv->display_skeleton, "handle-is-local",
-                                 G_CALLBACK (handle_is_local), self, 0);
-        g_signal_connect_object (priv->display_skeleton, "handle-is-initial",
-                                 G_CALLBACK (handle_is_initial), self, 0);
+    g_signal_connect_object (priv->display_skeleton, "handle-get-id",
+                             G_CALLBACK (handle_get_id), self, 0);
+    g_signal_connect_object (priv->display_skeleton, "handle-get-remote-hostname",
+                             G_CALLBACK (handle_get_remote_hostname), self, 0);
+    g_signal_connect_object (priv->display_skeleton, "handle-get-seat-id",
+                             G_CALLBACK (handle_get_seat_id), self, 0);
+    g_signal_connect_object (priv->display_skeleton, "handle-get-session-id",
+                             G_CALLBACK (handle_get_session_id), self, 0);
+    g_signal_connect_object (priv->display_skeleton, "handle-is-local",
+                             G_CALLBACK (handle_is_local), self, 0);
+    g_signal_connect_object (priv->display_skeleton, "handle-is-initial",
+                             G_CALLBACK (handle_is_initial), self, 0);
 
-        g_dbus_object_skeleton_add_interface (priv->object_skeleton,
-                                              G_DBUS_INTERFACE_SKELETON (priv->display_skeleton));
+    g_dbus_object_skeleton_add_interface (priv->object_skeleton,
+                                          G_DBUS_INTERFACE_SKELETON (priv->display_skeleton));
 
-        return TRUE;
+    return TRUE;
 }
 
 /*
@@ -815,274 +817,276 @@ gdm_display_constructor (GType                  type,
                          guint                  n_construct_properties,
                          GObjectConstructParam *construct_properties)
 {
-        static guint64     serial = 1;
-        GdmDisplay        *self;
-        GdmDisplayPrivate *priv;
-        gboolean           res;
+    static guint64 serial = 1;
+    GdmDisplay *self;
+    GdmDisplayPrivate *priv;
+    gboolean res;
 
-        self = GDM_DISPLAY (G_OBJECT_CLASS (gdm_display_parent_class)->constructor (type,
-                                                                                    n_construct_properties,
-                                                                                    construct_properties));
+    self = GDM_DISPLAY (G_OBJECT_CLASS (gdm_display_parent_class)->constructor (type,
+                                                                                n_construct_properties,
+                                                                                construct_properties));
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        g_free (priv->id);
-        priv->id = g_strdup_printf ("/org/gnome/DisplayManager/Displays/%" G_GUINT64_FORMAT,
-                                          serial++);
+    g_free (priv->id);
+    priv->id = g_strdup_printf ("/org/gnome/DisplayManager/Displays/%" G_GUINT64_FORMAT,
+                                serial++);
 
-        res = register_display (self);
-        if (! res) {
-                g_warning ("Unable to register display with system bus");
-        }
+    res = register_display (self);
+    if (!res) {
+        g_warning ("Unable to register display with system bus");
+    }
 
-        return G_OBJECT (self);
+    return G_OBJECT (self);
 }
 
 static void
 gdm_display_dispose (GObject *object)
 {
-        GdmDisplay *self;
-        GdmDisplayPrivate *priv;
+    GdmDisplay *self;
+    GdmDisplayPrivate *priv;
 
-        self = GDM_DISPLAY (object);
-        priv = gdm_display_get_instance_private (self);
+    self = GDM_DISPLAY (object);
+    priv = gdm_display_get_instance_private (self);
 
-        g_debug ("GdmDisplay: Disposing display");
+    g_debug ("GdmDisplay: Disposing display");
 
-        g_clear_handle_id (&priv->finish_idle_id, g_source_remove);
-        g_clear_object (&priv->launch_environment);
-        g_clear_pointer (&priv->supported_session_types, g_strfreev);
-        g_clear_pointer (&priv->autologin_user, g_free);
+    g_clear_handle_id (&priv->finish_idle_id, g_source_remove);
+    g_clear_object (&priv->launch_environment);
+    g_clear_pointer (&priv->supported_session_types, g_strfreev);
+    g_clear_pointer (&priv->autologin_user, g_free);
 
-        g_warn_if_fail (priv->status != GDM_DISPLAY_MANAGED);
+    g_warn_if_fail (priv->status != GDM_DISPLAY_MANAGED);
 
-        G_OBJECT_CLASS (gdm_display_parent_class)->dispose (object);
+    G_OBJECT_CLASS (gdm_display_parent_class)->dispose (object);
 }
 
 static void
 gdm_display_class_init (GdmDisplayClass *klass)
 {
-        GObjectClass   *object_class = G_OBJECT_CLASS (klass);
+    GObjectClass *object_class = G_OBJECT_CLASS (klass);
 
-        object_class->get_property = gdm_display_get_property;
-        object_class->set_property = gdm_display_set_property;
-        object_class->constructor = gdm_display_constructor;
-        object_class->dispose = gdm_display_dispose;
-        object_class->finalize = gdm_display_finalize;
+    object_class->get_property = gdm_display_get_property;
+    object_class->set_property = gdm_display_set_property;
+    object_class->constructor = gdm_display_constructor;
+    object_class->dispose = gdm_display_dispose;
+    object_class->finalize = gdm_display_finalize;
 
-        klass->prepare = gdm_display_real_prepare;
-        klass->export = gdm_display_real_export;
+    klass->prepare = gdm_display_real_prepare;
+    klass->export = gdm_display_real_export;
 
-        props[PROP_ID] = g_param_spec_string ("id",
-                                              NULL, NULL,
-                                              NULL,
-                                              G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
-        props[PROP_REMOTE_HOSTNAME] = g_param_spec_string ("remote-hostname",
-                                                           NULL, NULL,
-                                                           NULL,
-                                                           G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
-        props[PROP_SEAT_ID] = g_param_spec_string ("seat-id",
-                                                   NULL, NULL,
-                                                   NULL,
-                                                   G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_SESSION_ID] = g_param_spec_string ("session-id",
-                                                      NULL, NULL,
-                                                      NULL,
-                                                      G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
-        props[PROP_SESSION_CLASS] = g_param_spec_string ("session-class",
-                                                         NULL,
-                                                         NULL,
-                                                         "greeter",
-                                                         G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_IS_INITIAL] = g_param_spec_boolean ("is-initial",
+    props[PROP_ID] = g_param_spec_string ("id",
+                                          NULL, NULL,
+                                          NULL,
+                                          G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
+    props[PROP_REMOTE_HOSTNAME] = g_param_spec_string ("remote-hostname",
+                                                       NULL, NULL,
                                                        NULL,
-                                                       NULL,
-                                                       FALSE,
-                                                       G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_AUTOLOGIN_USER] = g_param_spec_string ("autologin-user",
-                                                          NULL,
-                                                          NULL,
-                                                          NULL,
-                                                          G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_ALLOW_TIMED_LOGIN] = g_param_spec_boolean ("allow-timed-login",
-                                                              NULL,
-                                                              NULL,
-                                                              TRUE,
-                                                              G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_IS_LOCAL] = g_param_spec_boolean ("is-local",
-                                                     NULL,
-                                                     NULL,
-                                                     TRUE,
-                                                     G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_HAVE_EXISTING_USER_ACCOUNTS] = g_param_spec_boolean ("have-existing-user-accounts",
-                                                                        NULL,
-                                                                        NULL,
-                                                                        FALSE,
-                                                                        G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
-        props[PROP_DOING_INITIAL_SETUP] = g_param_spec_boolean ("doing-initial-setup",
-                                                                NULL,
-                                                                NULL,
-                                                                FALSE,
-                                                                G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
-        props[PROP_SESSION_REGISTERED] = g_param_spec_boolean ("session-registered",
-                                                               NULL,
-                                                               NULL,
-                                                               FALSE,
-                                                               G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
-
-        props[PROP_LAUNCH_ENVIRONMENT] = g_param_spec_object ("launch-environment",
-                                                              NULL,
-                                                              NULL,
-                                                              GDM_TYPE_LAUNCH_ENVIRONMENT,
-                                                              G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
-        props[PROP_STATUS] = g_param_spec_int ("status",
+                                                       G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
+    props[PROP_SEAT_ID] = g_param_spec_string ("seat-id",
                                                NULL, NULL,
-                                               -1,
-                                               G_MAXINT,
-                                               GDM_DISPLAY_UNMANAGED,
+                                               NULL,
                                                G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_SESSION_ID] = g_param_spec_string ("session-id",
+                                                  NULL, NULL,
+                                                  NULL,
+                                                  G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
+    props[PROP_SESSION_CLASS] = g_param_spec_string ("session-class",
+                                                     NULL,
+                                                     NULL,
+                                                     "greeter",
+                                                     G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_IS_INITIAL] = g_param_spec_boolean ("is-initial",
+                                                   NULL,
+                                                   NULL,
+                                                   FALSE,
+                                                   G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_AUTOLOGIN_USER] = g_param_spec_string ("autologin-user",
+                                                      NULL,
+                                                      NULL,
+                                                      NULL,
+                                                      G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_ALLOW_TIMED_LOGIN] = g_param_spec_boolean ("allow-timed-login",
+                                                          NULL,
+                                                          NULL,
+                                                          TRUE,
+                                                          G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_IS_LOCAL] = g_param_spec_boolean ("is-local",
+                                                 NULL,
+                                                 NULL,
+                                                 TRUE,
+                                                 G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_HAVE_EXISTING_USER_ACCOUNTS] = g_param_spec_boolean ("have-existing-user-accounts",
+                                                                    NULL,
+                                                                    NULL,
+                                                                    FALSE,
+                                                                    G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
+    props[PROP_DOING_INITIAL_SETUP] = g_param_spec_boolean ("doing-initial-setup",
+                                                            NULL,
+                                                            NULL,
+                                                            FALSE,
+                                                            G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
+    props[PROP_SESSION_REGISTERED] = g_param_spec_boolean ("session-registered",
+                                                           NULL,
+                                                           NULL,
+                                                           FALSE,
+                                                           G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
 
-        props[PROP_SUPPORTED_SESSION_TYPES] = g_param_spec_boxed ("supported-session-types",
-                                                                  NULL, NULL,
-                                                                  G_TYPE_STRV,
-                                                                  G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_LAUNCH_ENVIRONMENT] = g_param_spec_object ("launch-environment",
+                                                          NULL,
+                                                          NULL,
+                                                          GDM_TYPE_LAUNCH_ENVIRONMENT,
+                                                          G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
+    props[PROP_STATUS] = g_param_spec_int ("status",
+                                           NULL, NULL,
+                                           -1,
+                                           G_MAXINT,
+                                           GDM_DISPLAY_UNMANAGED,
+                                           G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
 
-        props[PROP_IS_EXPORTED] = g_param_spec_boolean ("is-exported",
-                                                        NULL,
-                                                        NULL,
-                                                        FALSE,
-                                                        G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
+    props[PROP_SUPPORTED_SESSION_TYPES] = g_param_spec_boxed ("supported-session-types",
+                                                              NULL, NULL,
+                                                              G_TYPE_STRV,
+                                                              G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
 
-        g_object_class_install_properties (object_class, N_PROPS, props);
+    props[PROP_IS_EXPORTED] = g_param_spec_boolean ("is-exported",
+                                                    NULL,
+                                                    NULL,
+                                                    FALSE,
+                                                    G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
+
+    g_object_class_install_properties (object_class, N_PROPS, props);
 }
 
 static void
 gdm_display_init (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        priv->creation_time = time (NULL);
+    priv->creation_time = time (NULL);
 }
 
 static void
 gdm_display_finalize (GObject *object)
 {
-        GdmDisplay *self;
-        GdmDisplayPrivate *priv;
+    GdmDisplay *self;
+    GdmDisplayPrivate *priv;
 
-        g_return_if_fail (object != NULL);
-        g_return_if_fail (GDM_IS_DISPLAY (object));
+    g_return_if_fail (object != NULL);
+    g_return_if_fail (GDM_IS_DISPLAY (object));
 
-        self = GDM_DISPLAY (object);
-        priv = gdm_display_get_instance_private (self);
+    self = GDM_DISPLAY (object);
+    priv = gdm_display_get_instance_private (self);
 
-        g_return_if_fail (priv != NULL);
+    g_return_if_fail (priv != NULL);
 
-        g_debug ("GdmDisplay: Finalizing display: %s", priv->id);
-        g_free (priv->id);
-        g_free (priv->seat_id);
-        g_free (priv->session_id);
-        g_free (priv->session_class);
-        g_free (priv->remote_hostname);
+    g_debug ("GdmDisplay: Finalizing display: %s", priv->id);
+    g_free (priv->id);
+    g_free (priv->seat_id);
+    g_free (priv->session_id);
+    g_free (priv->session_class);
+    g_free (priv->remote_hostname);
 
-        g_clear_object (&priv->display_skeleton);
-        g_clear_object (&priv->object_skeleton);
-        g_clear_object (&priv->connection);
-        g_clear_object (&priv->accountsservice_proxy);
+    g_clear_object (&priv->display_skeleton);
+    g_clear_object (&priv->object_skeleton);
+    g_clear_object (&priv->connection);
+    g_clear_object (&priv->accountsservice_proxy);
 
-        G_OBJECT_CLASS (gdm_display_parent_class)->finalize (object);
+    G_OBJECT_CLASS (gdm_display_parent_class)->finalize (object);
 }
 
 GDBusObjectSkeleton *
 gdm_display_get_object_skeleton (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), NULL);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), NULL);
 
-        priv = gdm_display_get_instance_private (self);
-        return priv->object_skeleton;
+    priv = gdm_display_get_instance_private (self);
+    return priv->object_skeleton;
 }
 
 void
 gdm_display_export (GdmDisplay               *self,
                     GDBusObjectManagerServer *object_manager)
 {
-        g_return_if_fail (GDM_IS_DISPLAY (self));
+    g_return_if_fail (GDM_IS_DISPLAY (self));
 
-        GDM_DISPLAY_GET_CLASS (self)->export (self, object_manager);
+    GDM_DISPLAY_GET_CLASS (self)->export (self, object_manager);
 }
 
 void
 gdm_display_unexport (GdmDisplay               *self,
                       GDBusObjectManagerServer *object_manager)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_if_fail (GDM_IS_DISPLAY (self));
+    g_return_if_fail (GDM_IS_DISPLAY (self));
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        if (!priv->is_exported)
-                return;
+    if (!priv->is_exported) {
+        return;
+    }
 
-        g_dbus_object_manager_server_unexport (object_manager, priv->id);
+    g_dbus_object_manager_server_unexport (object_manager, priv->id);
 
-        priv->is_exported = FALSE;
-        g_object_notify_by_pspec (G_OBJECT (self), props[PROP_IS_EXPORTED]);
+    priv->is_exported = FALSE;
+    g_object_notify_by_pspec (G_OBJECT (self), props[PROP_IS_EXPORTED]);
 }
 
 gboolean
 gdm_display_is_exported (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
 
-        priv = gdm_display_get_instance_private (self);
-        return priv->is_exported;
+    priv = gdm_display_get_instance_private (self);
+    return priv->is_exported;
 }
 
 static void
 on_launch_environment_session_opened (GdmLaunchEnvironment *launch_environment,
                                       GdmDisplay           *self)
 {
-        g_autofree char *session_id = NULL;
+    g_autofree char *session_id = NULL;
 
-        g_debug ("GdmDisplay: Greeter session opened");
-        session_id = gdm_launch_environment_get_session_id (launch_environment);
-        g_object_set (G_OBJECT (self), "session-id", session_id, NULL);
+    g_debug ("GdmDisplay: Greeter session opened");
+    session_id = gdm_launch_environment_get_session_id (launch_environment);
+    g_object_set (G_OBJECT (self), "session-id", session_id, NULL);
 }
 
 static void
 on_launch_environment_session_started (GdmLaunchEnvironment *launch_environment,
                                        GdmDisplay           *self)
 {
-        g_debug ("GdmDisplay: Greeter started");
+    g_debug ("GdmDisplay: Greeter started");
 }
 
 static void
 self_destruct (GdmDisplay *self)
 {
-        g_object_ref (self);
+    g_object_ref (self);
 
-        g_debug ("GdmDisplay: initiating display self-destruct");
-        gdm_display_unmanage (self);
+    g_debug ("GdmDisplay: initiating display self-destruct");
+    gdm_display_unmanage (self);
 
-        if (gdm_display_get_status (self) != GDM_DISPLAY_FINISHED) {
-                queue_finish (self);
-        }
-        g_object_unref (self);
+    if (gdm_display_get_status (self) != GDM_DISPLAY_FINISHED) {
+        queue_finish (self);
+    }
+
+    g_object_unref (self);
 }
 
 static void
 on_launch_environment_session_stopped (GdmLaunchEnvironment *launch_environment,
                                        GdmDisplay           *self)
 {
-        g_debug ("GdmDisplay: Greeter stopped");
-        self_destruct (self);
+    g_debug ("GdmDisplay: Greeter stopped");
+    self_destruct (self);
 }
 
 static void
@@ -1090,8 +1094,8 @@ on_launch_environment_session_exited (GdmLaunchEnvironment *launch_environment,
                                       int                   code,
                                       GdmDisplay           *self)
 {
-        g_debug ("GdmDisplay: Greeter exited: %d", code);
-        self_destruct (self);
+    g_debug ("GdmDisplay: Greeter exited: %d", code);
+    self_destruct (self);
 }
 
 static void
@@ -1099,32 +1103,33 @@ on_launch_environment_session_died (GdmLaunchEnvironment *launch_environment,
                                     int                   signal,
                                     GdmDisplay           *self)
 {
-        g_debug ("GdmDisplay: Greeter died: %d", signal);
-        self_destruct (self);
+    g_debug ("GdmDisplay: Greeter died: %d", signal);
+    self_destruct (self);
 }
 
 static gboolean
 can_create_environment (const char *session_id)
 {
-        const char * const *system_data_dirs = NULL;
-        g_autofree char *session_filename = NULL;
-        int i;
+    const char * const *system_data_dirs = NULL;
+    g_autofree char *session_filename = NULL;
+    int i;
 
-        session_filename = g_strdup_printf ("%s.session", session_id);
-        system_data_dirs = g_get_system_data_dirs ();
-        for (i = 0; system_data_dirs[i]; i++) {
-                g_autofree char *candidate_path = NULL;
+    session_filename = g_strdup_printf ("%s.session", session_id);
+    system_data_dirs = g_get_system_data_dirs ();
+    for (i = 0; system_data_dirs[i]; i++) {
+        g_autofree char *candidate_path = NULL;
 
-                candidate_path = g_build_filename (system_data_dirs[i],
-                                                   "gnome-session",
-                                                   "sessions",
-                                                   session_filename,
-                                                   NULL);
-                if (g_file_test (candidate_path, G_FILE_TEST_EXISTS))
-                        return TRUE;
+        candidate_path = g_build_filename (system_data_dirs[i],
+                                           "gnome-session",
+                                           "sessions",
+                                           session_filename,
+                                           NULL);
+        if (g_file_test (candidate_path, G_FILE_TEST_EXISTS)) {
+            return TRUE;
         }
+    }
 
-        return FALSE;
+    return FALSE;
 }
 
 #define ALREADY_RAN_INITIAL_SETUP_ON_THIS_BOOT GDM_RUN_DIR "/gdm.ran-initial-setup"
@@ -1132,10 +1137,11 @@ can_create_environment (const char *session_id)
 static gboolean
 already_done_initial_setup_on_this_boot (void)
 {
-        if (g_file_test (ALREADY_RAN_INITIAL_SETUP_ON_THIS_BOOT, G_FILE_TEST_EXISTS))
-                return TRUE;
+    if (g_file_test (ALREADY_RAN_INITIAL_SETUP_ON_THIS_BOOT, G_FILE_TEST_EXISTS)) {
+        return TRUE;
+    }
 
-        return FALSE;
+    return FALSE;
 }
 
 static gboolean
@@ -1143,36 +1149,37 @@ kernel_cmdline_initial_setup_argument (const gchar  *contents,
                                        gchar       **initial_setup_argument,
                                        GError      **error)
 {
-        g_autoptr(GRegex) regex = NULL;
-        g_autoptr(GMatchInfo) match_info = NULL;
-        g_autofree gchar *match_group = NULL;
+    g_autoptr (GRegex) regex = NULL;
+    g_autoptr (GMatchInfo) match_info = NULL;
+    g_autofree gchar *match_group = NULL;
 
-        g_return_val_if_fail (initial_setup_argument != NULL, FALSE);
+    g_return_val_if_fail (initial_setup_argument != NULL, FALSE);
 
-        regex = g_regex_new ("\\bgnome.initial-setup=([^\\s]*)\\b", 0, 0, error);
+    regex = g_regex_new ("\\bgnome.initial-setup=([^\\s]*)\\b", 0, 0, error);
 
-        if (!regex)
-            return FALSE;
+    if (!regex) {
+        return FALSE;
+    }
 
-        if (!g_regex_match (regex, contents, 0, &match_info)) {
-                g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
-                             "Could not match gnome.initial-setup= in kernel cmdline");
+    if (!g_regex_match (regex, contents, 0, &match_info)) {
+        g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
+                     "Could not match gnome.initial-setup= in kernel cmdline");
 
-                return FALSE;
-        }
+        return FALSE;
+    }
 
-        match_group = g_match_info_fetch (match_info, 1);
+    match_group = g_match_info_fetch (match_info, 1);
 
-        if (!match_group) {
-                g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
-                             "Could not match gnome.initial-setup= in kernel cmdline");
+    if (!match_group) {
+        g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
+                     "Could not match gnome.initial-setup= in kernel cmdline");
 
-                return FALSE;
-        }
+        return FALSE;
+    }
 
-        *initial_setup_argument = g_steal_pointer (&match_group);
+    *initial_setup_argument = g_steal_pointer (&match_group);
 
-        return TRUE;
+    return TRUE;
 }
 
 /* Function returns true if we had a force state in the kernel
@@ -1180,75 +1187,75 @@ kernel_cmdline_initial_setup_argument (const gchar  *contents,
 static gboolean
 kernel_cmdline_initial_setup_force_state (gboolean *force_state)
 {
-        g_autoptr(GError) error = NULL;
-        g_autofree gchar *contents = NULL;
-        g_autofree gchar *setup_argument = NULL;
+    g_autoptr (GError) error = NULL;
+    g_autofree gchar *contents = NULL;
+    g_autofree gchar *setup_argument = NULL;
 
-        g_return_val_if_fail (force_state != NULL, FALSE);
+    g_return_val_if_fail (force_state != NULL, FALSE);
 
-        if (!g_file_get_contents ("/proc/cmdline", &contents, NULL, &error)) {
-                g_debug ("GdmDisplay: Could not check kernel parameters, not forcing initial setup: %s",
-                          error->message);
-                return FALSE;
-        }
+    if (!g_file_get_contents ("/proc/cmdline", &contents, NULL, &error)) {
+        g_debug ("GdmDisplay: Could not check kernel parameters, not forcing initial setup: %s",
+                 error->message);
+        return FALSE;
+    }
 
-        g_debug ("GdmDisplay: Checking kernel command buffer %s", contents);
+    g_debug ("GdmDisplay: Checking kernel command buffer %s", contents);
 
-        if (!kernel_cmdline_initial_setup_argument (contents, &setup_argument, &error)) {
-                g_debug ("GdmDisplay: Failed to read kernel commandline: %s", error->message);
-                return FALSE;
-        }
+    if (!kernel_cmdline_initial_setup_argument (contents, &setup_argument, &error)) {
+        g_debug ("GdmDisplay: Failed to read kernel commandline: %s", error->message);
+        return FALSE;
+    }
 
-        /* Poor-man's check for truthy or falsey values */
-        *force_state = setup_argument[0] == '1';
+    /* Poor-man's check for truthy or falsey values */
+    *force_state = setup_argument[0] == '1';
 
-        return TRUE;
+    return TRUE;
 }
 
 static gboolean
 wants_initial_setup (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
-        gboolean enabled = FALSE;
-        gboolean forced = FALSE;
+    GdmDisplayPrivate *priv;
+    gboolean enabled = FALSE;
+    gboolean forced = FALSE;
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        if (already_done_initial_setup_on_this_boot ()) {
-                return FALSE;
+    if (already_done_initial_setup_on_this_boot ()) {
+        return FALSE;
+    }
+
+    if (kernel_cmdline_initial_setup_force_state (&forced)) {
+        if (forced) {
+            g_debug ("GdmDisplay: Forcing gnome-initial-setup");
+            return TRUE;
         }
 
-        if (kernel_cmdline_initial_setup_force_state (&forced)) {
-                if (forced) {
-                        g_debug ("GdmDisplay: Forcing gnome-initial-setup");
-                        return TRUE;
-                }
+        g_debug ("GdmDisplay: Forcing no gnome-initial-setup");
+        return FALSE;
+    }
 
-                g_debug ("GdmDisplay: Forcing no gnome-initial-setup");
-                return FALSE;
-        }
+    /* don't run initial-setup on remote displays
+     */
+    if (!priv->is_local) {
+        return FALSE;
+    }
 
-        /* don't run initial-setup on remote displays
-         */
-        if (!priv->is_local) {
-                return FALSE;
-        }
+    /* don't run if the system has existing users */
+    if (priv->have_existing_user_accounts) {
+        return FALSE;
+    }
 
-        /* don't run if the system has existing users */
-        if (priv->have_existing_user_accounts) {
-                return FALSE;
-        }
+    /* don't run if initial-setup is unavailable */
+    if (!can_create_environment ("gnome-initial-setup")) {
+        return FALSE;
+    }
 
-        /* don't run if initial-setup is unavailable */
-        if (!can_create_environment ("gnome-initial-setup")) {
-                return FALSE;
-        }
+    if (!gdm_settings_direct_get_boolean (GDM_KEY_INITIAL_SETUP_ENABLE, &enabled)) {
+        return FALSE;
+    }
 
-        if (!gdm_settings_direct_get_boolean (GDM_KEY_INITIAL_SETUP_ENABLE, &enabled)) {
-                return FALSE;
-        }
-
-        return enabled;
+    return enabled;
 }
 
 gboolean
@@ -1256,107 +1263,108 @@ gdm_display_prepare_greeter_session (GdmDisplay          *self,
                                      GdmDynamicUserStore *dyn_user_store,
                                      uid_t               *ret_uid)
 {
-        g_autoptr (GError) error = NULL;
-        GdmDisplayPrivate *priv;
-        uid_t uid;
+    g_autoptr (GError) error = NULL;
+    GdmDisplayPrivate *priv;
+    uid_t uid;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
-        priv = gdm_display_get_instance_private (self);
-        g_return_val_if_fail (g_strcmp0 (priv->session_class, "greeter") == 0, FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY (self), FALSE);
+    priv = gdm_display_get_instance_private (self);
+    g_return_val_if_fail (g_strcmp0 (priv->session_class, "greeter") == 0, FALSE);
 
-        if (!gdm_launch_environment_ensure_uid (priv->launch_environment,
-                                                dyn_user_store, &uid, &error)) {
-                g_warning ("GdmDisplay: Failed to allocate UID for greeter: %s",
-                           error->message);
-                return FALSE;
-        }
+    if (!gdm_launch_environment_ensure_uid (priv->launch_environment,
+                                            dyn_user_store, &uid, &error)) {
+        g_warning ("GdmDisplay: Failed to allocate UID for greeter: %s",
+                   error->message);
+        return FALSE;
+    }
 
-        if (ret_uid != NULL)
-                *ret_uid = uid;
+    if (ret_uid != NULL) {
+        *ret_uid = uid;
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 void
 gdm_display_start_greeter_session (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
-        GdmSession    *session;
-        g_autofree char *seat_id = NULL;
-        g_autofree char *hostname = NULL;
+    GdmDisplayPrivate *priv;
+    GdmSession *session;
+    g_autofree char *seat_id = NULL;
+    g_autofree char *hostname = NULL;
 
-        g_return_if_fail (GDM_IS_DISPLAY (self));
+    g_return_if_fail (GDM_IS_DISPLAY (self));
 
-        priv = gdm_display_get_instance_private (self);
-        g_return_if_fail (g_strcmp0 (priv->session_class, "greeter") == 0);
+    priv = gdm_display_get_instance_private (self);
+    g_return_if_fail (g_strcmp0 (priv->session_class, "greeter") == 0);
 
-        g_debug ("GdmDisplay: Running greeter");
+    g_debug ("GdmDisplay: Running greeter");
 
-        g_object_get (self,
-                      "seat-id", &seat_id,
-                      "remote-hostname", &hostname,
-                      NULL);
+    g_object_get (self,
+                  "seat-id", &seat_id,
+                  "remote-hostname", &hostname,
+                  NULL);
 
-        g_debug ("GdmDisplay: Creating greeter for %s",
-                 hostname != NULL ? hostname : seat_id);
+    g_debug ("GdmDisplay: Creating greeter for %s",
+             hostname != NULL ? hostname : seat_id);
 
-        g_signal_connect_object (priv->launch_environment,
-                                 "opened",
-                                 G_CALLBACK (on_launch_environment_session_opened),
-                                 self, 0);
-        g_signal_connect_object (priv->launch_environment,
-                                 "started",
-                                 G_CALLBACK (on_launch_environment_session_started),
-                                 self, 0);
-        g_signal_connect_object (priv->launch_environment,
-                                 "stopped",
-                                 G_CALLBACK (on_launch_environment_session_stopped),
-                                 self, 0);
-        g_signal_connect_object (priv->launch_environment,
-                                 "exited",
-                                 G_CALLBACK (on_launch_environment_session_exited),
-                                 self, 0);
-        g_signal_connect_object (priv->launch_environment,
-                                 "died",
-                                 G_CALLBACK (on_launch_environment_session_died),
-                                 self, 0);
+    g_signal_connect_object (priv->launch_environment,
+                             "opened",
+                             G_CALLBACK (on_launch_environment_session_opened),
+                             self, 0);
+    g_signal_connect_object (priv->launch_environment,
+                             "started",
+                             G_CALLBACK (on_launch_environment_session_started),
+                             self, 0);
+    g_signal_connect_object (priv->launch_environment,
+                             "stopped",
+                             G_CALLBACK (on_launch_environment_session_stopped),
+                             self, 0);
+    g_signal_connect_object (priv->launch_environment,
+                             "exited",
+                             G_CALLBACK (on_launch_environment_session_exited),
+                             self, 0);
+    g_signal_connect_object (priv->launch_environment,
+                             "died",
+                             G_CALLBACK (on_launch_environment_session_died),
+                             self, 0);
 
-        gdm_launch_environment_start (priv->launch_environment);
+    gdm_launch_environment_start (priv->launch_environment);
 
-        session = gdm_launch_environment_get_session (priv->launch_environment);
-        g_object_set (G_OBJECT (session),
-                      "display-is-initial", priv->is_initial,
-                      "supported-session-types", priv->supported_session_types,
-                      NULL);
+    session = gdm_launch_environment_get_session (priv->launch_environment);
+    g_object_set (G_OBJECT (session),
+                  "display-is-initial", priv->is_initial,
+                  "supported-session-types", priv->supported_session_types,
+                  NULL);
 }
 
 void
 gdm_display_stop_greeter_session (GdmDisplay *self)
 {
-        GdmDisplayPrivate *priv;
+    GdmDisplayPrivate *priv;
 
-        g_return_if_fail (GDM_IS_DISPLAY (self));
+    g_return_if_fail (GDM_IS_DISPLAY (self));
 
-        priv = gdm_display_get_instance_private (self);
+    priv = gdm_display_get_instance_private (self);
 
-        if (priv->launch_environment != NULL) {
+    if (priv->launch_environment != NULL) {
 
-                g_signal_handlers_disconnect_by_func (priv->launch_environment,
-                                                      G_CALLBACK (on_launch_environment_session_opened),
-                                                      self);
-                g_signal_handlers_disconnect_by_func (priv->launch_environment,
-                                                      G_CALLBACK (on_launch_environment_session_started),
-                                                      self);
-                g_signal_handlers_disconnect_by_func (priv->launch_environment,
-                                                      G_CALLBACK (on_launch_environment_session_stopped),
-                                                      self);
-                g_signal_handlers_disconnect_by_func (priv->launch_environment,
-                                                      G_CALLBACK (on_launch_environment_session_exited),
-                                                      self);
-                g_signal_handlers_disconnect_by_func (priv->launch_environment,
-                                                      G_CALLBACK (on_launch_environment_session_died),
-                                                      self);
-                gdm_launch_environment_stop (priv->launch_environment);
-                g_clear_object (&priv->launch_environment);
-        }
+        g_signal_handlers_disconnect_by_func (priv->launch_environment,
+                                              G_CALLBACK (on_launch_environment_session_opened),
+                                              self);
+        g_signal_handlers_disconnect_by_func (priv->launch_environment,
+                                              G_CALLBACK (on_launch_environment_session_started),
+                                              self);
+        g_signal_handlers_disconnect_by_func (priv->launch_environment,
+                                              G_CALLBACK (on_launch_environment_session_stopped),
+                                              self);
+        g_signal_handlers_disconnect_by_func (priv->launch_environment,
+                                              G_CALLBACK (on_launch_environment_session_exited),
+                                              self);
+        g_signal_handlers_disconnect_by_func (priv->launch_environment,
+                                              G_CALLBACK (on_launch_environment_session_died),
+                                              self);
+        gdm_launch_environment_stop (priv->launch_environment);
+        g_clear_object (&priv->launch_environment);
+    }
 }
