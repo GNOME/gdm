@@ -54,36 +54,36 @@ extern char **environ;
 
 struct _GdmSessionWorkerJob
 {
-        GObject         parent;
+    GObject parent;
 
-        char           *command;
-        GPid            pid;
-        gboolean        for_reauth;
+    char *command;
+    GPid pid;
+    gboolean for_reauth;
 
-        guint           child_watch_id;
+    guint child_watch_id;
 
-        char           *server_address;
-        char          **environment;
+    char *server_address;
+    char **environment;
 };
 
 enum {
-        PROP_0,
-        PROP_SERVER_ADDRESS,
-        PROP_ENVIRONMENT,
-        PROP_FOR_REAUTH,
-        N_PROPS
+    PROP_0,
+    PROP_SERVER_ADDRESS,
+    PROP_ENVIRONMENT,
+    PROP_FOR_REAUTH,
+    N_PROPS
 };
 
 static GParamSpec *props[N_PROPS] = { NULL, };
 
 enum {
-        STARTED,
-        EXITED,
-        DIED,
-        LAST_SIGNAL
+    STARTED,
+    EXITED,
+    DIED,
+    LAST_SIGNAL
 };
 
-static guint signals [LAST_SIGNAL] = { 0, };
+static guint signals[LAST_SIGNAL] = { 0, };
 
 G_DEFINE_TYPE (GdmSessionWorkerJob, gdm_session_worker_job, G_TYPE_OBJECT)
 
@@ -91,44 +91,45 @@ static void
 session_worker_job_setup_journal_fds (void)
 {
 #ifdef ENABLE_SYSTEMD_JOURNAL
-        if (sd_booted () > 0) {
-                const char *identifier = "gdm-session-worker";
-                int out, err;
+    if (sd_booted () > 0) {
+        const char *identifier = "gdm-session-worker";
+        int out, err;
 
-                out = sd_journal_stream_fd (identifier, LOG_INFO, FALSE);
-                if (out < 0)
-                        return;
-
-                err = sd_journal_stream_fd (identifier, LOG_WARNING, FALSE);
-                if (err < 0) {
-                        close (out);
-                        return;
-                }
-
-                VE_IGNORE_EINTR (dup2 (out, 1));
-                VE_IGNORE_EINTR (dup2 (err, 2));
-                return;
+        out = sd_journal_stream_fd (identifier, LOG_INFO, FALSE);
+        if (out < 0) {
+            return;
         }
-#endif
+
+        err = sd_journal_stream_fd (identifier, LOG_WARNING, FALSE);
+        if (err < 0) {
+            close (out);
+            return;
+        }
+
+        VE_IGNORE_EINTR (dup2 (out, 1));
+        VE_IGNORE_EINTR (dup2 (err, 2));
         return;
+    }
+#endif
+    return;
 }
 
 static void
 session_worker_job_child_setup (GdmSessionWorkerJob *session_worker_job)
 {
-        sigset_t mask;
-        session_worker_job_setup_journal_fds ();
+    sigset_t mask;
+    session_worker_job_setup_journal_fds ();
 
-        /* Terminate the process when the parent dies */
+    /* Terminate the process when the parent dies */
 #ifdef HAVE_SYS_PRCTL_H
-        prctl (PR_SET_PDEATHSIG, SIGTERM);
+    prctl (PR_SET_PDEATHSIG, SIGTERM);
 #endif
-        /*
-         * Reset signal mask to default since it was altered by the
-         * manager process
-         */
-        sigemptyset (&mask);
-        sigprocmask (SIG_SETMASK, &mask, NULL);
+    /*
+     * Reset signal mask to default since it was altered by the
+     * manager process
+     */
+    sigemptyset (&mask);
+    sigprocmask (SIG_SETMASK, &mask, NULL);
 }
 
 static void
@@ -136,25 +137,25 @@ session_worker_job_child_watch (GPid                 pid,
                                 int                  status,
                                 GdmSessionWorkerJob *job)
 {
-        g_debug ("GdmSessionWorkerJob: child (pid:%d) done (%s:%d)",
-                 (int) pid,
-                 WIFEXITED (status) ? "status"
+    g_debug ("GdmSessionWorkerJob: child (pid:%d) done (%s:%d)",
+             (int) pid,
+             WIFEXITED (status) ? "status"
                  : WIFSIGNALED (status) ? "signal"
                  : "unknown",
-                 WIFEXITED (status) ? WEXITSTATUS (status)
+             WIFEXITED (status) ? WEXITSTATUS (status)
                  : WIFSIGNALED (status) ? WTERMSIG (status)
                  : -1);
 
-        g_spawn_close_pid (job->pid);
-        job->pid = -1;
+    g_spawn_close_pid (job->pid);
+    job->pid = -1;
 
-        if (WIFEXITED (status)) {
-                int code = WEXITSTATUS (status);
-                g_signal_emit (job, signals [EXITED], 0, code);
-        } else if (WIFSIGNALED (status)) {
-                int num = WTERMSIG (status);
-                g_signal_emit (job, signals [DIED], 0, num);
-        }
+    if (WIFEXITED (status)) {
+        int code = WEXITSTATUS (status);
+        g_signal_emit (job, signals[EXITED], 0, code);
+    } else if (WIFSIGNALED (status)) {
+        int num = WTERMSIG (status);
+        g_signal_emit (job, signals[DIED], 0, num);
+    }
 }
 
 static void
@@ -162,132 +163,134 @@ listify_hash (const char *key,
               const char *value,
               GPtrArray  *env)
 {
-        char *str;
+    char *str;
 
-        if (value == NULL)
-                value = "";
+    if (value == NULL) {
+        value = "";
+    }
 
-        str = g_strdup_printf ("%s=%s", key, value);
-        g_ptr_array_add (env, str);
+    str = g_strdup_printf ("%s=%s", key, value);
+    g_ptr_array_add (env, str);
 }
 
 static void
 copy_environment_to_hash (GdmSessionWorkerJob *job,
                           GHashTable          *hash)
 {
-        g_auto(GStrv) environment = NULL;
-        gint   i;
+    g_auto (GStrv) environment = NULL;
+    gint i;
 
-        if (job->environment != NULL) {
-                environment = g_strdupv (job->environment);
-        } else {
-                environment = g_get_environ ();
+    if (job->environment != NULL) {
+        environment = g_strdupv (job->environment);
+    } else {
+        environment = g_get_environ ();
+    }
+
+    for (i = 0; environment[i]; i++) {
+        g_auto (GStrv) parts = NULL;
+
+        parts = g_strsplit (environment[i], "=", 2);
+
+        if (parts[0] != NULL && parts[1] != NULL) {
+            g_hash_table_insert (hash, g_strdup (parts[0]), g_strdup (parts[1]));
         }
-
-        for (i = 0; environment[i]; i++) {
-                g_auto(GStrv) parts = NULL;
-
-                parts = g_strsplit (environment[i], "=", 2);
-
-                if (parts[0] != NULL && parts[1] != NULL) {
-                        g_hash_table_insert (hash, g_strdup (parts[0]), g_strdup (parts[1]));
-                }
-        }
+    }
 }
 
 static char **
 get_job_arguments (GdmSessionWorkerJob *job,
                    const char          *name)
 {
-        g_autoptr(GStrvBuilder) args = NULL;
-        g_autoptr(GError) error = NULL;
-        g_auto(GStrv) argv = NULL;
-        int         i;
+    g_autoptr (GStrvBuilder) args = NULL;
+    g_autoptr (GError) error = NULL;
+    g_auto (GStrv) argv = NULL;
+    int i;
 
-        if (!g_shell_parse_argv (job->command, NULL, &argv, &error)) {
-                g_warning ("Could not parse command: %s", error->message);
-                return NULL;
-        }
+    if (!g_shell_parse_argv (job->command, NULL, &argv, &error)) {
+        g_warning ("Could not parse command: %s", error->message);
+        return NULL;
+    }
 
-        args = g_strv_builder_new ();
-        g_strv_builder_add (args, argv[0]);
-        g_strv_builder_add (args, name);
-        for (i = 1; argv[i] != NULL; i++) {
-                g_strv_builder_add (args, argv[i]);
-        }
+    args = g_strv_builder_new ();
+    g_strv_builder_add (args, argv[0]);
+    g_strv_builder_add (args, name);
+    for (i = 1; argv[i] != NULL; i++) {
+        g_strv_builder_add (args, argv[i]);
+    }
 
-        return g_strv_builder_end (args);
+    return g_strv_builder_end (args);
 }
 
 static GPtrArray *
 get_job_environment (GdmSessionWorkerJob *job)
 {
-        g_autoptr(GPtrArray) env = NULL;
-        g_autoptr(GHashTable) hash = NULL;
+    g_autoptr (GPtrArray) env = NULL;
+    g_autoptr (GHashTable) hash = NULL;
 
-        env = g_ptr_array_new_with_free_func (g_free);
+    env = g_ptr_array_new_with_free_func (g_free);
 
-        /* create a hash table of current environment, then update keys has necessary */
-        hash = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_free);
-        copy_environment_to_hash (job, hash);
+    /* create a hash table of current environment, then update keys has necessary */
+    hash = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_free);
+    copy_environment_to_hash (job, hash);
 
-        g_hash_table_insert (hash, g_strdup ("GDM_SESSION_DBUS_ADDRESS"), g_strdup (job->server_address));
+    g_hash_table_insert (hash, g_strdup ("GDM_SESSION_DBUS_ADDRESS"), g_strdup (job->server_address));
 
-        if (job->for_reauth) {
-                g_hash_table_insert (hash, g_strdup ("GDM_SESSION_FOR_REAUTH"), g_strdup ("1"));
-        }
+    if (job->for_reauth) {
+        g_hash_table_insert (hash, g_strdup ("GDM_SESSION_FOR_REAUTH"), g_strdup ("1"));
+    }
 
-        g_hash_table_foreach (hash, (GHFunc)listify_hash, env);
+    g_hash_table_foreach (hash, (GHFunc)listify_hash, env);
 
-        g_ptr_array_add (env, NULL);
+    g_ptr_array_add (env, NULL);
 
-        return g_steal_pointer (&env);
+    return g_steal_pointer (&env);
 }
 
 static gboolean
 gdm_session_worker_job_spawn (GdmSessionWorkerJob *session_worker_job,
                               const char          *name)
 {
-        g_autoptr(GError) error = NULL;
-        g_auto(GStrv) args = NULL;
-        g_autoptr(GPtrArray) env = NULL;
-        gboolean         ret;
+    g_autoptr (GError) error = NULL;
+    g_auto (GStrv) args = NULL;
+    g_autoptr (GPtrArray) env = NULL;
+    gboolean ret;
 
-        g_debug ("GdmSessionWorkerJob: Running session_worker_job process: %s %s",
-                 name, session_worker_job->command);
+    g_debug ("GdmSessionWorkerJob: Running session_worker_job process: %s %s",
+             name, session_worker_job->command);
 
-        args = get_job_arguments (session_worker_job, name);
+    args = get_job_arguments (session_worker_job, name);
 
-        if (args == NULL) {
-                return FALSE;
-        }
-        env = get_job_environment (session_worker_job);
+    if (args == NULL) {
+        return FALSE;
+    }
 
-        ret = g_spawn_async_with_pipes (NULL,
-                                        args,
-                                        (char **)env->pdata,
-                                        G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD | G_SPAWN_FILE_AND_ARGV_ZERO,
-                                        (GSpawnChildSetupFunc)session_worker_job_child_setup,
-                                        session_worker_job,
-                                        &session_worker_job->pid,
-                                        NULL,
-                                        NULL,
-                                        NULL,
-                                        &error);
+    env = get_job_environment (session_worker_job);
 
-        if (! ret) {
-                g_warning ("Could not start command '%s': %s",
-                           session_worker_job->command,
-                           error->message);
-        } else {
-                g_debug ("GdmSessionWorkerJob: : SessionWorkerJob on pid %d", (int)session_worker_job->pid);
-        }
+    ret = g_spawn_async_with_pipes (NULL,
+                                    args,
+                                    (char **)env->pdata,
+                                    G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD | G_SPAWN_FILE_AND_ARGV_ZERO,
+                                    (GSpawnChildSetupFunc)session_worker_job_child_setup,
+                                    session_worker_job,
+                                    &session_worker_job->pid,
+                                    NULL,
+                                    NULL,
+                                    NULL,
+                                    &error);
 
-        session_worker_job->child_watch_id = g_child_watch_add (session_worker_job->pid,
-                                                                (GChildWatchFunc)session_worker_job_child_watch,
-                                                                session_worker_job);
+    if (!ret) {
+        g_warning ("Could not start command '%s': %s",
+                   session_worker_job->command,
+                   error->message);
+    } else {
+        g_debug ("GdmSessionWorkerJob: : SessionWorkerJob on pid %d", (int)session_worker_job->pid);
+    }
 
-        return ret;
+    session_worker_job->child_watch_id = g_child_watch_add (session_worker_job->pid,
+                                                            (GChildWatchFunc)session_worker_job_child_watch,
+                                                            session_worker_job);
+
+    return ret;
 }
 
 /**
@@ -300,125 +303,125 @@ gboolean
 gdm_session_worker_job_start (GdmSessionWorkerJob *session_worker_job,
                               const char          *name)
 {
-        gboolean res;
+    gboolean res;
 
-        g_return_val_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job), FALSE);
-        g_return_val_if_fail (name != NULL, FALSE);
+    g_return_val_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job), FALSE);
+    g_return_val_if_fail (name != NULL, FALSE);
 
-        g_debug ("GdmSessionWorkerJob: Starting worker...");
+    g_debug ("GdmSessionWorkerJob: Starting worker...");
 
-        res = gdm_session_worker_job_spawn (session_worker_job, name);
+    res = gdm_session_worker_job_spawn (session_worker_job, name);
 
-        return res;
+    return res;
 }
 
 static void
 handle_session_worker_job_death (GdmSessionWorkerJob *session_worker_job)
 {
-        int exit_status;
+    int exit_status;
 
-        g_debug ("GdmSessionWorkerJob: Waiting on process %d", session_worker_job->pid);
-        exit_status = gdm_wait_on_and_disown_pid (session_worker_job->pid, 5);
+    g_debug ("GdmSessionWorkerJob: Waiting on process %d", session_worker_job->pid);
+    exit_status = gdm_wait_on_and_disown_pid (session_worker_job->pid, 5);
 
-        if (WIFEXITED (exit_status) && (WEXITSTATUS (exit_status) != 0)) {
-                g_debug ("GdmSessionWorkerJob: Wait on child process failed");
-        } else {
-                /* exited normally */
-        }
+    if (WIFEXITED (exit_status) && (WEXITSTATUS (exit_status) != 0)) {
+        g_debug ("GdmSessionWorkerJob: Wait on child process failed");
+    } else {
+        /* exited normally */
+    }
 
-        g_spawn_close_pid (session_worker_job->pid);
-        session_worker_job->pid = -1;
+    g_spawn_close_pid (session_worker_job->pid);
+    session_worker_job->pid = -1;
 
-        g_debug ("GdmSessionWorkerJob: SessionWorkerJob died");
+    g_debug ("GdmSessionWorkerJob: SessionWorkerJob died");
 }
 
 void
 gdm_session_worker_job_stop_now (GdmSessionWorkerJob *session_worker_job)
 {
-        g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
+    g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
 
-        if (session_worker_job->pid <= 1) {
-                return;
-        }
+    if (session_worker_job->pid <= 1) {
+        return;
+    }
 
-        /* remove watch source before we can wait on child */
-        g_clear_handle_id (&session_worker_job->child_watch_id, g_source_remove);
+    /* remove watch source before we can wait on child */
+    g_clear_handle_id (&session_worker_job->child_watch_id, g_source_remove);
 
-        gdm_session_worker_job_stop (session_worker_job);
-        handle_session_worker_job_death (session_worker_job);
+    gdm_session_worker_job_stop (session_worker_job);
+    handle_session_worker_job_death (session_worker_job);
 }
 
 void
 gdm_session_worker_job_stop (GdmSessionWorkerJob *session_worker_job)
 {
-        int res;
+    int res;
 
-        g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
+    g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
 
-        if (session_worker_job->pid <= 1) {
-                return;
-        }
+    if (session_worker_job->pid <= 1) {
+        return;
+    }
 
-        g_debug ("GdmSessionWorkerJob: Stopping job pid:%d", session_worker_job->pid);
+    g_debug ("GdmSessionWorkerJob: Stopping job pid:%d", session_worker_job->pid);
 
-        res = gdm_signal_pid (session_worker_job->pid, SIGTERM);
+    res = gdm_signal_pid (session_worker_job->pid, SIGTERM);
 
-        if (res < 0) {
-                g_warning ("Unable to kill session worker process");
-        }
+    if (res < 0) {
+        g_warning ("Unable to kill session worker process");
+    }
 }
 
 GPid
 gdm_session_worker_job_get_pid (GdmSessionWorkerJob *session_worker_job)
 {
-        g_return_val_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job), 0);
-        return session_worker_job->pid;
+    g_return_val_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job), 0);
+    return session_worker_job->pid;
 }
 
 void
 gdm_session_worker_job_set_server_address (GdmSessionWorkerJob *session_worker_job,
-                                           const char      *address)
+                                           const char          *address)
 {
-        g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
+    g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
 
-        g_free (session_worker_job->server_address);
-        session_worker_job->server_address = g_strdup (address);
+    g_free (session_worker_job->server_address);
+    session_worker_job->server_address = g_strdup (address);
 }
 
 void
 gdm_session_worker_job_set_for_reauth (GdmSessionWorkerJob *session_worker_job,
                                        gboolean             for_reauth)
 {
-        g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
+    g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
 
-        session_worker_job->for_reauth = for_reauth;
+    session_worker_job->for_reauth = for_reauth;
 }
 
 void
 gdm_session_worker_job_set_environment (GdmSessionWorkerJob *session_worker_job,
                                         const char * const  *environment)
 {
-        g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
+    g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
 
-        session_worker_job->environment = g_strdupv ((char **) environment);
+    session_worker_job->environment = g_strdupv ((char **) environment);
 }
 
 static void
 gdm_session_worker_job_finalize (GObject *object)
 {
-        GdmSessionWorkerJob *session_worker_job;
+    GdmSessionWorkerJob *session_worker_job;
 
-        g_return_if_fail (object != NULL);
-        g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (object));
+    g_return_if_fail (object != NULL);
+    g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (object));
 
-        session_worker_job = GDM_SESSION_WORKER_JOB (object);
+    session_worker_job = GDM_SESSION_WORKER_JOB (object);
 
-        gdm_session_worker_job_stop (session_worker_job);
+    gdm_session_worker_job_stop (session_worker_job);
 
-        g_free (session_worker_job->command);
-        g_free (session_worker_job->server_address);
+    g_free (session_worker_job->command);
+    g_free (session_worker_job->server_address);
 
-        G_OBJECT_CLASS (gdm_session_worker_job_parent_class)->finalize (object);
+    G_OBJECT_CLASS (gdm_session_worker_job_parent_class)->finalize (object);
 }
 
 static void
@@ -427,24 +430,24 @@ gdm_session_worker_job_set_property (GObject      *object,
                                      const GValue *value,
                                      GParamSpec   *pspec)
 {
-        GdmSessionWorkerJob *self;
+    GdmSessionWorkerJob *self;
 
-        self = GDM_SESSION_WORKER_JOB (object);
+    self = GDM_SESSION_WORKER_JOB (object);
 
-        switch (prop_id) {
-        case PROP_SERVER_ADDRESS:
-                gdm_session_worker_job_set_server_address (self, g_value_get_string (value));
-                break;
-        case PROP_FOR_REAUTH:
-                gdm_session_worker_job_set_for_reauth (self, g_value_get_boolean (value));
-                break;
-        case PROP_ENVIRONMENT:
-                gdm_session_worker_job_set_environment (self, g_value_get_pointer (value));
-                break;
-        default:
-                G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
-                break;
-        }
+    switch (prop_id) {
+    case PROP_SERVER_ADDRESS:
+        gdm_session_worker_job_set_server_address (self, g_value_get_string (value));
+        break;
+    case PROP_FOR_REAUTH:
+        gdm_session_worker_job_set_for_reauth (self, g_value_get_boolean (value));
+        break;
+    case PROP_ENVIRONMENT:
+        gdm_session_worker_job_set_environment (self, g_value_get_pointer (value));
+        break;
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+        break;
+    }
 }
 
 static void
@@ -453,98 +456,98 @@ gdm_session_worker_job_get_property (GObject    *object,
                                      GValue     *value,
                                      GParamSpec *pspec)
 {
-        GdmSessionWorkerJob *self;
+    GdmSessionWorkerJob *self;
 
-        self = GDM_SESSION_WORKER_JOB (object);
+    self = GDM_SESSION_WORKER_JOB (object);
 
-        switch (prop_id) {
-        case PROP_SERVER_ADDRESS:
-                g_value_set_string (value, self->server_address);
-                break;
-        case PROP_FOR_REAUTH:
-                g_value_set_boolean (value, self->for_reauth);
-                break;
-        case PROP_ENVIRONMENT:
-                g_value_set_pointer (value, self->environment);
-                break;
-        default:
-                G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
-                break;
-        }
+    switch (prop_id) {
+    case PROP_SERVER_ADDRESS:
+        g_value_set_string (value, self->server_address);
+        break;
+    case PROP_FOR_REAUTH:
+        g_value_set_boolean (value, self->for_reauth);
+        break;
+    case PROP_ENVIRONMENT:
+        g_value_set_pointer (value, self->environment);
+        break;
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+        break;
+    }
 }
 
 static void
 gdm_session_worker_job_init (GdmSessionWorkerJob *session_worker_job)
 {
-        session_worker_job->pid = -1;
+    session_worker_job->pid = -1;
 
-        session_worker_job->command = g_strdup (LIBEXECDIR "/gdm-session-worker");
+    session_worker_job->command = g_strdup (LIBEXECDIR "/gdm-session-worker");
 }
 
 static void
 gdm_session_worker_job_class_init (GdmSessionWorkerJobClass *klass)
 {
-        GObjectClass    *object_class = G_OBJECT_CLASS (klass);
+    GObjectClass *object_class = G_OBJECT_CLASS (klass);
 
-        object_class->get_property = gdm_session_worker_job_get_property;
-        object_class->set_property = gdm_session_worker_job_set_property;
-        object_class->finalize = gdm_session_worker_job_finalize;
+    object_class->get_property = gdm_session_worker_job_get_property;
+    object_class->set_property = gdm_session_worker_job_set_property;
+    object_class->finalize = gdm_session_worker_job_finalize;
 
-        props[PROP_SERVER_ADDRESS] = g_param_spec_string ("server-address",
-                                                          NULL, NULL,
-                                                          NULL,
-                                                          G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_FOR_REAUTH] = g_param_spec_boolean ("for-reauth",
-                                                       NULL, NULL,
-                                                       FALSE,
-                                                       G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_ENVIRONMENT] = g_param_spec_pointer ("environment",
-                                                        NULL, NULL,
-                                                        G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_SERVER_ADDRESS] = g_param_spec_string ("server-address",
+                                                      NULL, NULL,
+                                                      NULL,
+                                                      G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_FOR_REAUTH] = g_param_spec_boolean ("for-reauth",
+                                                   NULL, NULL,
+                                                   FALSE,
+                                                   G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_ENVIRONMENT] = g_param_spec_pointer ("environment",
+                                                    NULL, NULL,
+                                                    G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
 
-        g_object_class_install_properties (object_class, N_PROPS, props);
-        signals [STARTED] =
-                g_signal_new ("started",
-                              G_OBJECT_CLASS_TYPE (object_class),
-                              G_SIGNAL_RUN_FIRST,
-                              0,
-                              NULL,
-                              NULL,
-                              g_cclosure_marshal_VOID__VOID,
-                              G_TYPE_NONE,
-                              0);
-        signals [EXITED] =
-                g_signal_new ("exited",
-                              G_OBJECT_CLASS_TYPE (object_class),
-                              G_SIGNAL_RUN_FIRST,
-                              0,
-                              NULL,
-                              NULL,
-                              g_cclosure_marshal_VOID__INT,
-                              G_TYPE_NONE,
-                              1,
-                              G_TYPE_INT);
+    g_object_class_install_properties (object_class, N_PROPS, props);
+    signals[STARTED] =
+        g_signal_new ("started",
+                      G_OBJECT_CLASS_TYPE (object_class),
+                      G_SIGNAL_RUN_FIRST,
+                      0,
+                      NULL,
+                      NULL,
+                      g_cclosure_marshal_VOID__VOID,
+                      G_TYPE_NONE,
+                      0);
+    signals[EXITED] =
+        g_signal_new ("exited",
+                      G_OBJECT_CLASS_TYPE (object_class),
+                      G_SIGNAL_RUN_FIRST,
+                      0,
+                      NULL,
+                      NULL,
+                      g_cclosure_marshal_VOID__INT,
+                      G_TYPE_NONE,
+                      1,
+                      G_TYPE_INT);
 
-        signals [DIED] =
-                g_signal_new ("died",
-                              G_OBJECT_CLASS_TYPE (object_class),
-                              G_SIGNAL_RUN_FIRST,
-                              0,
-                              NULL,
-                              NULL,
-                              g_cclosure_marshal_VOID__INT,
-                              G_TYPE_NONE,
-                              1,
-                              G_TYPE_INT);
+    signals[DIED] =
+        g_signal_new ("died",
+                      G_OBJECT_CLASS_TYPE (object_class),
+                      G_SIGNAL_RUN_FIRST,
+                      0,
+                      NULL,
+                      NULL,
+                      g_cclosure_marshal_VOID__INT,
+                      G_TYPE_NONE,
+                      1,
+                      G_TYPE_INT);
 }
 
 GdmSessionWorkerJob *
 gdm_session_worker_job_new (void)
 {
-        GObject *object;
+    GObject *object;
 
-        object = g_object_new (GDM_TYPE_SESSION_WORKER_JOB,
-                               NULL);
+    object = g_object_new (GDM_TYPE_SESSION_WORKER_JOB,
+                           NULL);
 
-        return GDM_SESSION_WORKER_JOB (object);
+    return GDM_SESSION_WORKER_JOB (object);
 }

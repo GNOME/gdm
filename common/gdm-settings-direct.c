@@ -44,160 +44,160 @@ static GdmSettings     *settings_object;
 static GdmSettingsEntry *
 get_entry_for_key (const char *key)
 {
-        GdmSettingsEntry *entry;
+    GdmSettingsEntry *entry;
 
-        entry = g_hash_table_lookup (schemas, key);
+    entry = g_hash_table_lookup (schemas, key);
 
-        return entry;
+    return entry;
 }
 
 static void
 assert_signature (GdmSettingsEntry *entry,
                   const char       *signature)
 {
-        const char *sig;
+    const char *sig;
 
-        sig = gdm_settings_entry_get_signature (entry);
+    sig = gdm_settings_entry_get_signature (entry);
 
-        g_assert (sig != NULL);
-        g_assert (signature != NULL);
-        g_assert (strcmp (signature, sig) == 0);
+    g_assert (sig != NULL);
+    g_assert (signature != NULL);
+    g_assert (strcmp (signature, sig) == 0);
 }
 
 static gboolean
-get_value (const char *key,
-           char      **value)
+get_value (const char  *key,
+           char       **value)
 {
-        g_autofree char *str = NULL;
-        gboolean res;
+    g_autofree char *str = NULL;
+    gboolean res;
 
-        res = gdm_settings_get_value (settings_object, key, &str, NULL);
-        if (! res) {
-                return FALSE;
-        }
+    res = gdm_settings_get_value (settings_object, key, &str, NULL);
+    if (!res) {
+        return FALSE;
+    }
 
-        if (value != NULL) {
-                *value = g_strdup (str);
-        }
-
-        return TRUE;
-}
-
-gboolean
-gdm_settings_direct_get_int (const char        *key,
-                             int               *value)
-{
-        GdmSettingsEntry *entry;
-        gboolean          ret;
-        gboolean          res;
-        g_autofree char *str = NULL;
-
-        g_return_val_if_fail (key != NULL, FALSE);
-        g_return_val_if_fail (value != NULL, FALSE);
-
-        entry = get_entry_for_key (key);
-        g_assert (entry != NULL);
-
-        assert_signature (entry, "i");
-
-        res = get_value (key, &str);
-
-        if (! res) {
-                /* use the default */
-                str = g_strdup (gdm_settings_entry_get_default_value (entry));
-        }
-
-        ret = gdm_settings_parse_value_as_integer (str, value);
-
-        return ret;
-}
-
-gboolean
-gdm_settings_direct_get_uint (const char        *key,
-                              uint              *value)
-{
-        gboolean          ret;
-        int               intvalue;
-
-        g_return_val_if_fail (key != NULL, FALSE);
-        g_return_val_if_fail (value != NULL, FALSE);
-
-        ret = gdm_settings_direct_get_int (key, &intvalue);
-
-        if (ret && intvalue >= 0) {
-                *value = intvalue;
-        } else {
-                ret = FALSE;
-        }
-
-        return ret;
-}
-
-gboolean
-gdm_settings_direct_get_boolean (const char        *key,
-                                 gboolean          *value)
-{
-        GdmSettingsEntry *entry;
-        gboolean          ret;
-        gboolean          res;
-        g_autofree char *str = NULL;
-
-        g_return_val_if_fail (key != NULL, FALSE);
-        g_return_val_if_fail (value != NULL, FALSE);
-
-        entry = get_entry_for_key (key);
-        g_assert (entry != NULL);
-
-        assert_signature (entry, "b");
-
-        res = get_value (key, &str);
-
-        if (! res) {
-                /* use the default */
-                str = g_strdup (gdm_settings_entry_get_default_value (entry));
-        }
-
-        ret = gdm_settings_parse_value_as_boolean  (str, value);
-
-        return ret;
-}
-
-gboolean
-gdm_settings_direct_get_string (const char        *key,
-                                char             **value)
-{
-        GdmSettingsEntry *entry;
-        gboolean          ret;
-        gboolean          res;
-        g_autofree char *str = NULL;
-
-        g_return_val_if_fail (key != NULL, FALSE);
-        g_return_val_if_fail (value != NULL, FALSE);
-
-        entry = get_entry_for_key (key);
-        g_assert (entry != NULL);
-
-        assert_signature (entry, "s");
-
-        ret = TRUE;
-
-        res = get_value (key, &str);
-
-        if (! res) {
-                /* use the default */
-                str = g_strdup (gdm_settings_entry_get_default_value (entry));
-        }
-
+    if (value != NULL) {
         *value = g_strdup (str);
+    }
 
-        return ret;
+    return TRUE;
+}
+
+gboolean
+gdm_settings_direct_get_int (const char *key,
+                             int        *value)
+{
+    GdmSettingsEntry *entry;
+    gboolean ret;
+    gboolean res;
+    g_autofree char *str = NULL;
+
+    g_return_val_if_fail (key != NULL, FALSE);
+    g_return_val_if_fail (value != NULL, FALSE);
+
+    entry = get_entry_for_key (key);
+    g_assert (entry != NULL);
+
+    assert_signature (entry, "i");
+
+    res = get_value (key, &str);
+
+    if (!res) {
+        /* use the default */
+        str = g_strdup (gdm_settings_entry_get_default_value (entry));
+    }
+
+    ret = gdm_settings_parse_value_as_integer (str, value);
+
+    return ret;
+}
+
+gboolean
+gdm_settings_direct_get_uint (const char *key,
+                              uint       *value)
+{
+    gboolean ret;
+    int intvalue;
+
+    g_return_val_if_fail (key != NULL, FALSE);
+    g_return_val_if_fail (value != NULL, FALSE);
+
+    ret = gdm_settings_direct_get_int (key, &intvalue);
+
+    if (ret && intvalue >= 0) {
+        *value = intvalue;
+    } else {
+        ret = FALSE;
+    }
+
+    return ret;
+}
+
+gboolean
+gdm_settings_direct_get_boolean (const char *key,
+                                 gboolean   *value)
+{
+    GdmSettingsEntry *entry;
+    gboolean ret;
+    gboolean res;
+    g_autofree char *str = NULL;
+
+    g_return_val_if_fail (key != NULL, FALSE);
+    g_return_val_if_fail (value != NULL, FALSE);
+
+    entry = get_entry_for_key (key);
+    g_assert (entry != NULL);
+
+    assert_signature (entry, "b");
+
+    res = get_value (key, &str);
+
+    if (!res) {
+        /* use the default */
+        str = g_strdup (gdm_settings_entry_get_default_value (entry));
+    }
+
+    ret = gdm_settings_parse_value_as_boolean (str, value);
+
+    return ret;
+}
+
+gboolean
+gdm_settings_direct_get_string (const char  *key,
+                                char       **value)
+{
+    GdmSettingsEntry *entry;
+    gboolean ret;
+    gboolean res;
+    g_autofree char *str = NULL;
+
+    g_return_val_if_fail (key != NULL, FALSE);
+    g_return_val_if_fail (value != NULL, FALSE);
+
+    entry = get_entry_for_key (key);
+    g_assert (entry != NULL);
+
+    assert_signature (entry, "s");
+
+    ret = TRUE;
+
+    res = get_value (key, &str);
+
+    if (!res) {
+        /* use the default */
+        str = g_strdup (gdm_settings_entry_get_default_value (entry));
+    }
+
+    *value = g_strdup (str);
+
+    return ret;
 }
 
 static void
 hashify_list (GdmSettingsEntry *entry,
               gpointer          data)
 {
-        g_hash_table_insert (schemas, g_strdup (gdm_settings_entry_get_key (entry)), entry);
+    g_hash_table_insert (schemas, g_strdup (gdm_settings_entry_get_key (entry)), entry);
 }
 
 gboolean
@@ -205,32 +205,33 @@ gdm_settings_direct_init (GdmSettings *settings,
                           const char  *file,
                           const char  *root)
 {
-        GSList  *list;
+    GSList *list;
 
-        g_return_val_if_fail (file != NULL, FALSE);
-        g_return_val_if_fail (root != NULL, FALSE);
+    g_return_val_if_fail (file != NULL, FALSE);
+    g_return_val_if_fail (root != NULL, FALSE);
 
-        g_debug ("Settings Direct Init");
-        g_clear_pointer (&schemas, g_hash_table_unref);
+    g_debug ("Settings Direct Init");
+    g_clear_pointer (&schemas, g_hash_table_unref);
 
-        if (! gdm_settings_parse_schemas (file, root, &list)) {
-                g_warning ("Unable to parse schemas");
-                return FALSE;
-        }
+    if (!gdm_settings_parse_schemas (file, root, &list)) {
+        g_warning ("Unable to parse schemas");
+        return FALSE;
+    }
 
-        schemas = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, (GDestroyNotify)gdm_settings_entry_free);
-        g_slist_foreach (list, (GFunc)hashify_list, NULL);
+    schemas = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, (GDestroyNotify)gdm_settings_entry_free);
+    g_slist_foreach (list, (GFunc)hashify_list, NULL);
 
-        settings_object = settings;
+    settings_object = settings;
 
-        return TRUE;
+    return TRUE;
 }
 
 void
 gdm_settings_direct_reload (void)
 {
-    if (!settings_object)
-            return;
+    if (!settings_object) {
+        return;
+    }
 
     gdm_settings_reload (settings_object);
 }

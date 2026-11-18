@@ -64,55 +64,55 @@ extern char **environ;
 
 struct _GdmLaunchEnvironment
 {
-        GObject         parent;
-        GdmSession     *session;
-        char           *session_name;
-        GPid            pid;
+    GObject parent;
+    GdmSession *session;
+    char *session_name;
+    GPid pid;
 
-        GdmDynamicUserStore *dyn_user_store;
-        char                *preferred_user_name;
-        char                *user_disp_name;
-        char                *user_member_of;
-        char                *dyn_user_name;
-        uid_t                dyn_uid;
-        char                *dyn_user_home;
+    GdmDynamicUserStore *dyn_user_store;
+    char *preferred_user_name;
+    char *user_disp_name;
+    char *user_member_of;
+    char *dyn_user_name;
+    uid_t dyn_uid;
+    char *dyn_user_home;
 
-        char           *dconf_profile;
-        char           *session_id;
-        char           *display_seat_id;
-        char           *display_hostname;
-        gboolean        display_is_local;
+    char *dconf_profile;
+    char *session_id;
+    char *display_seat_id;
+    char *display_hostname;
+    gboolean display_is_local;
 };
 
 enum {
-        PROP_0,
-        PROP_DISPLAY_SEAT_ID,
-        PROP_DISPLAY_HOSTNAME,
-        PROP_DISPLAY_IS_LOCAL,
-        PROP_PREFERRED_USER_NAME,
-        PROP_USER_DISP_NAME,
-        PROP_USER_MEMBER_OF,
-        PROP_DCONF_PROFILE,
-        PROP_SESSION_NAME,
-        N_PROPS
+    PROP_0,
+    PROP_DISPLAY_SEAT_ID,
+    PROP_DISPLAY_HOSTNAME,
+    PROP_DISPLAY_IS_LOCAL,
+    PROP_PREFERRED_USER_NAME,
+    PROP_USER_DISP_NAME,
+    PROP_USER_MEMBER_OF,
+    PROP_DCONF_PROFILE,
+    PROP_SESSION_NAME,
+    N_PROPS
 };
 
 static GParamSpec *props[N_PROPS] = { NULL, };
 
 enum {
-        OPENED,
-        STARTED,
-        STOPPED,
-        EXITED,
-        DIED,
-        LAST_SIGNAL
+    OPENED,
+    STARTED,
+    STOPPED,
+    EXITED,
+    DIED,
+    LAST_SIGNAL
 };
 
-static guint signals [LAST_SIGNAL] = { 0, };
+static guint signals[LAST_SIGNAL] = { 0, };
 
-static void     gdm_launch_environment_class_init    (GdmLaunchEnvironmentClass *klass);
-static void     gdm_launch_environment_init          (GdmLaunchEnvironment      *launch_environment);
-static void     gdm_launch_environment_finalize      (GObject                   *object);
+static void gdm_launch_environment_class_init (GdmLaunchEnvironmentClass *klass);
+static void gdm_launch_environment_init (GdmLaunchEnvironment *launch_environment);
+static void gdm_launch_environment_finalize (GObject *object);
 
 G_DEFINE_TYPE (GdmLaunchEnvironment, gdm_launch_environment, G_TYPE_OBJECT)
 
@@ -122,71 +122,75 @@ G_DEFINE_TYPE (GdmLaunchEnvironment, gdm_launch_environment, G_TYPE_OBJECT)
 static gboolean
 migrate_working_dir (GError **error)
 {
-        /* Makes sure GDM_WORKING_DIR has the right permissions and ownership.
-         * If it existed before the migration, g_mkdir_with_parents won't set
-         * the right mode. On some systems it'll be set to 0700 and gdm:gdm,
-         * which prevents the greeter session from accessing the subdirs within */
-        if (g_file_test (GDM_WORKING_DIR, G_FILE_TEST_IS_DIR)) {
-                if (g_chmod (GDM_WORKING_DIR, 0755) < 0) {
-                        int errsv = errno;
-                        g_set_error (error,
-                                     G_IO_ERROR,
-                                     g_io_error_from_errno (errsv),
-                                     "Failed to chmod directory '%s': %s",
-                                     GDM_WORKING_DIR,
-                                     g_strerror (errsv));
-                        return FALSE;
-                }
-
-                if (chown (GDM_WORKING_DIR, 0, 0) < 0) {
-                        int errsv = errno;
-                        g_set_error (error,
-                                     G_IO_ERROR,
-                                     g_io_error_from_errno (errsv),
-                                     "Failed to chown directory '%s': %s",
-                                     GDM_WORKING_DIR,
-                                     g_strerror (errsv));
-                        return FALSE;
-                }
+    /* Makes sure GDM_WORKING_DIR has the right permissions and ownership.
+     * If it existed before the migration, g_mkdir_with_parents won't set
+     * the right mode. On some systems it'll be set to 0700 and gdm:gdm,
+     * which prevents the greeter session from accessing the subdirs within */
+    if (g_file_test (GDM_WORKING_DIR, G_FILE_TEST_IS_DIR)) {
+        if (g_chmod (GDM_WORKING_DIR, 0755) < 0) {
+            int errsv = errno;
+            g_set_error (error,
+                         G_IO_ERROR,
+                         g_io_error_from_errno (errsv),
+                         "Failed to chmod directory '%s': %s",
+                         GDM_WORKING_DIR,
+                         g_strerror (errsv));
+            return FALSE;
         }
 
-        if (g_file_test (MIGRATED_STAMPFILE_PATH, G_FILE_TEST_EXISTS))
-                return TRUE;
-
-        if (g_mkdir_with_parents (GDM_WORKING_DIR "/seat0", 0755) < 0) {
-                int errsv = errno;
-                g_set_error (error,
-                             G_IO_ERROR,
-                             g_io_error_from_errno (errsv),
-                             "Failed to create directory '%s': %s",
-                             GDM_WORKING_DIR "/seat0",
-                             g_strerror (errsv));
-                return FALSE;
+        if (chown (GDM_WORKING_DIR, 0, 0) < 0) {
+            int errsv = errno;
+            g_set_error (error,
+                         G_IO_ERROR,
+                         g_io_error_from_errno (errsv),
+                         "Failed to chown directory '%s': %s",
+                         GDM_WORKING_DIR,
+                         g_strerror (errsv));
+            return FALSE;
         }
+    }
 
-        if (!gdm_copy_dir_recursively (GDM_WORKING_DIR "/.local/state",
-                                       GDM_WORKING_DIR "/seat0/state",
-                                       error)) {
-               if (!g_error_matches (*error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
-                       return FALSE;
-
-                /* The directory not existing isn't an error */
-                g_clear_error (error);
-       }
-
-        if (!gdm_copy_dir_recursively (GDM_WORKING_DIR "/.config",
-                                       GDM_WORKING_DIR "/seat0/config",
-                                       error)) {
-                if (!g_error_matches (*error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
-                       return FALSE;
-
-                g_clear_error (error);
-        }
-
-        if (!g_file_set_contents (MIGRATED_STAMPFILE_PATH, "1", -1, error))
-                return FALSE;
-
+    if (g_file_test (MIGRATED_STAMPFILE_PATH, G_FILE_TEST_EXISTS)) {
         return TRUE;
+    }
+
+    if (g_mkdir_with_parents (GDM_WORKING_DIR "/seat0", 0755) < 0) {
+        int errsv = errno;
+        g_set_error (error,
+                     G_IO_ERROR,
+                     g_io_error_from_errno (errsv),
+                     "Failed to create directory '%s': %s",
+                     GDM_WORKING_DIR "/seat0",
+                     g_strerror (errsv));
+        return FALSE;
+    }
+
+    if (!gdm_copy_dir_recursively (GDM_WORKING_DIR "/.local/state",
+                                   GDM_WORKING_DIR "/seat0/state",
+                                   error)) {
+        if (!g_error_matches (*error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND)) {
+            return FALSE;
+        }
+
+        /* The directory not existing isn't an error */
+        g_clear_error (error);
+    }
+
+    if (!gdm_copy_dir_recursively (GDM_WORKING_DIR "/.config",
+                                   GDM_WORKING_DIR "/seat0/config",
+                                   error)) {
+        if (!g_error_matches (*error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND)) {
+            return FALSE;
+        }
+
+        g_clear_error (error);
+    }
+
+    if (!g_file_set_contents (MIGRATED_STAMPFILE_PATH, "1", -1, error)) {
+        return FALSE;
+    }
+
+    return TRUE;
 }
 
 static gboolean
@@ -195,258 +199,263 @@ setup_seat_persist_dirs (const char  *seat_id,
                          char       **out_config_dir,
                          char       **out_state_dir)
 {
-        g_autoptr (GError) error = NULL;
-        g_autofree char *config_dir = NULL;
-        g_autofree char *state_dir = NULL;
+    g_autoptr (GError) error = NULL;
+    g_autofree char *config_dir = NULL;
+    g_autofree char *state_dir = NULL;
 
-        /* HACK: This is a hack to address a regression introduced by the
-         *       transition to dynamic users in GDM 49. GDM would no longer
-         *       store settings changes, and thus lose the screen-reader enabled
-         *       state and similar settings. The long-term fix would be to
-         *       transition to userdb, store user settings in userdb, and then
-         *       load these settings from GDM. Until then, this hack will do.
-         *       Note that this hack will break once we implement homed support!
-         *       This hack operates on the assumption that there's only ever one
-         *       login screen per seat, which is true for now. This isn't
-         *       necessarily true in the future, however, because the greeter
-         *       and homed lock screen may coexist */
+    /* HACK: This is a hack to address a regression introduced by the
+     *       transition to dynamic users in GDM 49. GDM would no longer
+     *       store settings changes, and thus lose the screen-reader enabled
+     *       state and similar settings. The long-term fix would be to
+     *       transition to userdb, store user settings in userdb, and then
+     *       load these settings from GDM. Until then, this hack will do.
+     *       Note that this hack will break once we implement homed support!
+     *       This hack operates on the assumption that there's only ever one
+     *       login screen per seat, which is true for now. This isn't
+     *       necessarily true in the future, however, because the greeter
+     *       and homed lock screen may coexist */
 
-        if (!migrate_working_dir (&error)) {
-                g_warning ("Failed to migrate " GDM_WORKING_DIR ": %s", error->message);
-                g_clear_error (&error);
-        }
+    if (!migrate_working_dir (&error)) {
+        g_warning ("Failed to migrate " GDM_WORKING_DIR ": %s", error->message);
+        g_clear_error (&error);
+    }
 
-        config_dir = g_strdup_printf (GDM_WORKING_DIR "/%s/config", seat_id);
-        if (!gdm_ensure_dir (config_dir, owner, GID_NOBODY, 0700, TRUE, &error)) {
-                g_warning ("Failed to initialize persist config dir for seat %s: %s",
-                           seat_id, error->message);
-                return FALSE;
-        }
+    config_dir = g_strdup_printf (GDM_WORKING_DIR "/%s/config", seat_id);
+    if (!gdm_ensure_dir (config_dir, owner, GID_NOBODY, 0700, TRUE, &error)) {
+        g_warning ("Failed to initialize persist config dir for seat %s: %s",
+                   seat_id, error->message);
+        return FALSE;
+    }
 
-        state_dir = g_strdup_printf (GDM_WORKING_DIR "/%s/state", seat_id);
-        if (!gdm_ensure_dir (state_dir, owner, GID_NOBODY, 0700, TRUE, &error)) {
-                g_warning ("Failed to initialize persist state dir for seat %s: %s",
-                           seat_id, error->message);
-                return FALSE;
-        }
+    state_dir = g_strdup_printf (GDM_WORKING_DIR "/%s/state", seat_id);
+    if (!gdm_ensure_dir (state_dir, owner, GID_NOBODY, 0700, TRUE, &error)) {
+        g_warning ("Failed to initialize persist state dir for seat %s: %s",
+                   seat_id, error->message);
+        return FALSE;
+    }
 
-        *out_config_dir = g_steal_pointer (&config_dir);
-        *out_state_dir = g_steal_pointer (&state_dir);
-        return TRUE;
+    *out_config_dir = g_steal_pointer (&config_dir);
+    *out_state_dir = g_steal_pointer (&state_dir);
+    return TRUE;
 }
 
 static char *
 get_var_cb (const char *var,
-            gpointer user_data)
+            gpointer    user_data)
 {
-        const char *value = g_hash_table_lookup (user_data, var);
-        return g_strdup (value);
+    const char *value = g_hash_table_lookup (user_data, var);
+    return g_strdup (value);
 }
 
 static void
 load_env_func (const char *var,
                const char *value,
-               gpointer user_data)
+               gpointer    user_data)
 {
-        GHashTable *environment = user_data;
-        g_hash_table_replace (environment, g_strdup (var), g_strdup (value));
+    GHashTable *environment = user_data;
+    g_hash_table_replace (environment, g_strdup (var), g_strdup (value));
 }
 
 static GHashTable *
 build_launch_environment (GdmLaunchEnvironment *launch_environment,
                           gboolean              start_session)
 {
-        gboolean is_initial_setup = FALSE;
-        GHashTable    *hash;
-        static const char *const optional_environment[] = {
-                "GI_TYPELIB_PATH",
-                "LANG",
-                "LANGUAGE",
-                "LC_ADDRESS",
-                "LC_ALL",
-                "LC_COLLATE",
-                "LC_CTYPE",
-                "LC_IDENTIFICATION",
-                "LC_MEASUREMENT",
-                "LC_MESSAGES",
-                "LC_MONETARY",
-                "LC_NAME",
-                "LC_NUMERIC",
-                "LC_PAPER",
-                "LC_TELEPHONE",
-                "LC_TIME",
-                "LD_LIBRARY_PATH",
-                "PATH",
-                "WINDOWPATH",
-                "XCURSOR_PATH",
-                "XDG_CONFIG_DIRS",
-                NULL
-        };
-        g_autofree char *system_data_dirs = NULL;
-        g_auto (GStrv) supported_session_types = NULL;
-        gboolean debug;
-        int i;
+    gboolean is_initial_setup = FALSE;
+    GHashTable *hash;
+    static const char *const optional_environment[] = {
+        "GI_TYPELIB_PATH",
+        "LANG",
+        "LANGUAGE",
+        "LC_ADDRESS",
+        "LC_ALL",
+        "LC_COLLATE",
+        "LC_CTYPE",
+        "LC_IDENTIFICATION",
+        "LC_MEASUREMENT",
+        "LC_MESSAGES",
+        "LC_MONETARY",
+        "LC_NAME",
+        "LC_NUMERIC",
+        "LC_PAPER",
+        "LC_TELEPHONE",
+        "LC_TIME",
+        "LD_LIBRARY_PATH",
+        "PATH",
+        "WINDOWPATH",
+        "XCURSOR_PATH",
+        "XDG_CONFIG_DIRS",
+        NULL
+    };
+    g_autofree char *system_data_dirs = NULL;
+    g_auto (GStrv) supported_session_types = NULL;
+    gboolean debug;
+    int i;
 
-        /* create a hash table of current environment, then update keys has necessary */
-        hash = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_free);
+    /* create a hash table of current environment, then update keys has necessary */
+    hash = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_free);
 
-        for (i = 0; optional_environment[i] != NULL; i++) {
-                if (g_getenv (optional_environment[i]) == NULL) {
-                        continue;
-                }
-
-                g_hash_table_insert (hash,
-                                     g_strdup (optional_environment[i]),
-                                     g_strdup (g_getenv (optional_environment[i])));
+    for (i = 0; optional_environment[i] != NULL; i++) {
+        if (g_getenv (optional_environment[i]) == NULL) {
+            continue;
         }
 
-        if (launch_environment->dconf_profile != NULL) {
-                g_hash_table_insert (hash, g_strdup ("DCONF_PROFILE"), g_strdup (launch_environment->dconf_profile));
-
-                is_initial_setup = strcmp (launch_environment->dconf_profile, INITIAL_SETUP_DCONF_PROFILE) == 0;
-
-                if (!is_initial_setup) {
-			/* gvfs is needed for fetching remote avatars in the initial setup. Disable it otherwise. */
-			g_hash_table_insert (hash, g_strdup ("GVFS_DISABLE_FUSE"), g_strdup ("1"));
-			g_hash_table_insert (hash, g_strdup ("GIO_USE_VFS"), g_strdup ("local"));
-			g_hash_table_insert (hash, g_strdup ("GVFS_REMOTE_VOLUME_MONITOR_IGNORE"), g_strdup ("1"));
-		}
-        }
-
-        gdm_settings_direct_get_boolean (GDM_KEY_DEBUG, &debug);
-        if (debug)
-                g_hash_table_insert (hash, g_strdup ("GNOME_SESSION_DEBUG"), g_strdup ("1"));
-
-        g_hash_table_insert (hash, g_strdup ("LOGNAME"), g_strdup (launch_environment->dyn_user_name));
-        g_hash_table_insert (hash, g_strdup ("USER"), g_strdup (launch_environment->dyn_user_name));
-        g_hash_table_insert (hash, g_strdup ("USERNAME"), g_strdup (launch_environment->dyn_user_name));
-
-        g_hash_table_insert (hash, g_strdup ("GDM_VERSION"), g_strdup (VERSION));
-        g_hash_table_remove (hash, "MAIL");
-
-        g_hash_table_insert (hash, g_strdup ("HOME"), g_strdup (launch_environment->dyn_user_home));
-        g_hash_table_insert (hash, g_strdup ("PWD"), g_strdup (launch_environment->dyn_user_home));
-        g_hash_table_insert (hash, g_strdup ("SHELL"), g_strdup (NOLOGIN_PATH));
-
-        if (start_session && launch_environment->display_seat_id != NULL) {
-                char *seat_id;
-                char *config_dir;
-                char *state_dir;
-
-                seat_id = launch_environment->display_seat_id;
-
-                g_hash_table_insert (hash, g_strdup ("GDM_SEAT_ID"), g_strdup (seat_id));
-
-                if (!is_initial_setup &&
-                    setup_seat_persist_dirs(seat_id, launch_environment->dyn_uid, &config_dir, &state_dir)) {
-                        g_hash_table_insert (hash, g_strdup ("XDG_CONFIG_HOME"), config_dir);
-                        g_hash_table_insert (hash, g_strdup ("XDG_STATE_HOME"), state_dir);
-                }
-        }
-
-        g_hash_table_insert (hash, g_strdup ("RUNNING_UNDER_GDM"), g_strdup ("true"));
-
-        /* Now populate XDG_DATA_DIRS from env.d if we're running initial setup; this allows
-         * e.g. Flatpak apps to be recognized by gnome-shell.
-         */
-        if (is_initial_setup)
-                gdm_load_env_d (load_env_func, get_var_cb, hash);
-
-        system_data_dirs = g_strjoinv (":", (char **) g_get_system_data_dirs ());
         g_hash_table_insert (hash,
-                             g_strdup ("XDG_DATA_DIRS"),
-                             g_strdup_printf ("%s:%s",
-                                              DATADIR "/gdm/greeter",
-                                              system_data_dirs));
+                             g_strdup (optional_environment[i]),
+                             g_strdup (g_getenv (optional_environment[i])));
+    }
 
-        g_object_get (launch_environment->session,
-                      "supported-session-types",
-                      &supported_session_types,
-                      NULL);
-        g_hash_table_insert (hash,
-                             g_strdup ("GDM_SUPPORTED_SESSION_TYPES"),
-                             g_strjoinv (":", supported_session_types));
+    if (launch_environment->dconf_profile != NULL) {
+        g_hash_table_insert (hash, g_strdup ("DCONF_PROFILE"), g_strdup (launch_environment->dconf_profile));
 
-        return hash;
+        is_initial_setup = strcmp (launch_environment->dconf_profile, INITIAL_SETUP_DCONF_PROFILE) == 0;
+
+        if (!is_initial_setup) {
+            /* gvfs is needed for fetching remote avatars in the initial setup. Disable it otherwise. */
+            g_hash_table_insert (hash, g_strdup ("GVFS_DISABLE_FUSE"), g_strdup ("1"));
+            g_hash_table_insert (hash, g_strdup ("GIO_USE_VFS"), g_strdup ("local"));
+            g_hash_table_insert (hash, g_strdup ("GVFS_REMOTE_VOLUME_MONITOR_IGNORE"), g_strdup ("1"));
+        }
+    }
+
+    gdm_settings_direct_get_boolean (GDM_KEY_DEBUG, &debug);
+    if (debug) {
+        g_hash_table_insert (hash, g_strdup ("GNOME_SESSION_DEBUG"), g_strdup ("1"));
+    }
+
+    g_hash_table_insert (hash, g_strdup ("LOGNAME"), g_strdup (launch_environment->dyn_user_name));
+    g_hash_table_insert (hash, g_strdup ("USER"), g_strdup (launch_environment->dyn_user_name));
+    g_hash_table_insert (hash, g_strdup ("USERNAME"), g_strdup (launch_environment->dyn_user_name));
+
+    g_hash_table_insert (hash, g_strdup ("GDM_VERSION"), g_strdup (VERSION));
+    g_hash_table_remove (hash, "MAIL");
+
+    g_hash_table_insert (hash, g_strdup ("HOME"), g_strdup (launch_environment->dyn_user_home));
+    g_hash_table_insert (hash, g_strdup ("PWD"), g_strdup (launch_environment->dyn_user_home));
+    g_hash_table_insert (hash, g_strdup ("SHELL"), g_strdup (NOLOGIN_PATH));
+
+    if (start_session && launch_environment->display_seat_id != NULL) {
+        char *seat_id;
+        char *config_dir;
+        char *state_dir;
+
+        seat_id = launch_environment->display_seat_id;
+
+        g_hash_table_insert (hash, g_strdup ("GDM_SEAT_ID"), g_strdup (seat_id));
+
+        if (!is_initial_setup &&
+            setup_seat_persist_dirs (seat_id, launch_environment->dyn_uid, &config_dir, &state_dir)) {
+            g_hash_table_insert (hash, g_strdup ("XDG_CONFIG_HOME"), config_dir);
+            g_hash_table_insert (hash, g_strdup ("XDG_STATE_HOME"), state_dir);
+        }
+    }
+
+    g_hash_table_insert (hash, g_strdup ("RUNNING_UNDER_GDM"), g_strdup ("true"));
+
+    /* Now populate XDG_DATA_DIRS from env.d if we're running initial setup; this allows
+     * e.g. Flatpak apps to be recognized by gnome-shell.
+     */
+    if (is_initial_setup) {
+        gdm_load_env_d (load_env_func, get_var_cb, hash);
+    }
+
+    system_data_dirs = g_strjoinv (":", (char **) g_get_system_data_dirs ());
+    g_hash_table_insert (hash,
+                         g_strdup ("XDG_DATA_DIRS"),
+                         g_strdup_printf ("%s:%s",
+                                          DATADIR "/gdm/greeter",
+                                          system_data_dirs));
+
+    g_object_get (launch_environment->session,
+                  "supported-session-types",
+                  &supported_session_types,
+                  NULL);
+    g_hash_table_insert (hash,
+                         g_strdup ("GDM_SUPPORTED_SESSION_TYPES"),
+                         g_strjoinv (":", supported_session_types));
+
+    return hash;
 }
 
 static GDataOutputStream *
 get_environment_file_output_stream (GdmLaunchEnvironment  *launch_environment,
                                     GError               **error)
 {
-        g_autofree char *config_dir = NULL;
-        g_autofree char *environment_dir = NULL;
-        g_autofree char *environment_conf = NULL;
-        g_autoptr(GFile) file = NULL;
-        g_autoptr(GFileOutputStream) file_stream = NULL;
-        uid_t uid = launch_environment->dyn_uid;
-        gid_t gid = GID_NOBODY;
+    g_autofree char *config_dir = NULL;
+    g_autofree char *environment_dir = NULL;
+    g_autofree char *environment_conf = NULL;
+    g_autoptr (GFile) file = NULL;
+    g_autoptr (GFileOutputStream) file_stream = NULL;
+    uid_t uid = launch_environment->dyn_uid;
+    gid_t gid = GID_NOBODY;
 
-        config_dir = g_build_filename (launch_environment->dyn_user_home, ".config", NULL);
-        if (!gdm_ensure_dir (config_dir, uid, gid, 0700, FALSE, error))
-                return NULL;
+    config_dir = g_build_filename (launch_environment->dyn_user_home, ".config", NULL);
+    if (!gdm_ensure_dir (config_dir, uid, gid, 0700, FALSE, error)) {
+        return NULL;
+    }
 
-        environment_dir = g_build_filename (config_dir, "environment.d", NULL);
-        if (!gdm_ensure_dir (environment_dir, uid, gid, 0700, FALSE, error))
-                return NULL;
+    environment_dir = g_build_filename (config_dir, "environment.d", NULL);
+    if (!gdm_ensure_dir (environment_dir, uid, gid, 0700, FALSE, error)) {
+        return NULL;
+    }
 
-        environment_conf = g_build_filename (environment_dir, "gdm.conf", NULL);
-        file = g_file_new_for_path (environment_conf);
-        file_stream = g_file_replace (file,
-                                      NULL,
-                                      FALSE,
-                                      G_FILE_CREATE_REPLACE_DESTINATION,
-                                      NULL,
-                                      error);
-        if (!file_stream)
-                return NULL;
+    environment_conf = g_build_filename (environment_dir, "gdm.conf", NULL);
+    file = g_file_new_for_path (environment_conf);
+    file_stream = g_file_replace (file,
+                                  NULL,
+                                  FALSE,
+                                  G_FILE_CREATE_REPLACE_DESTINATION,
+                                  NULL,
+                                  error);
+    if (!file_stream) {
+        return NULL;
+    }
 
-        if (!G_IS_FILE_DESCRIPTOR_BASED (file_stream)) {
-                g_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
-                             "Failed to chown stream for %s: file backing type is not fd",
-                             environment_conf);
-                return NULL;
-        }
+    if (!G_IS_FILE_DESCRIPTOR_BASED (file_stream)) {
+        g_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
+                     "Failed to chown stream for %s: file backing type is not fd",
+                     environment_conf);
+        return NULL;
+    }
 
-        int fd = g_file_descriptor_based_get_fd (G_FILE_DESCRIPTOR_BASED (file_stream));
-        if (fchown (fd, uid, gid) != 0) {
-                int errsv = errno;
-                g_set_error (error, G_IO_ERROR, g_io_error_from_errno (errsv),
-                            "Failed to chown stream for %s: %s", environment_conf, g_strerror (errsv));
-                return NULL;
-        }
+    int fd = g_file_descriptor_based_get_fd (G_FILE_DESCRIPTOR_BASED (file_stream));
+    if (fchown (fd, uid, gid) != 0) {
+        int errsv = errno;
+        g_set_error (error, G_IO_ERROR, g_io_error_from_errno (errsv),
+                     "Failed to chown stream for %s: %s", environment_conf, g_strerror (errsv));
+        return NULL;
+    }
 
-        return g_data_output_stream_new (G_OUTPUT_STREAM (file_stream));
+    return g_data_output_stream_new (G_OUTPUT_STREAM (file_stream));
 }
 
 static void
-on_session_setup_complete (GdmSession        *session,
-                           const char        *service_name,
+on_session_setup_complete (GdmSession           *session,
+                           const char           *service_name,
                            GdmLaunchEnvironment *launch_environment)
 {
-        g_autoptr(GHashTable) hash = NULL;
-        g_autoptr(GDataOutputStream) env_output_stream = NULL;
-        g_autoptr(GError) error = NULL;
-        GHashTableIter    iter;
-        gpointer          key, value;
+    g_autoptr (GHashTable) hash = NULL;
+    g_autoptr (GDataOutputStream) env_output_stream = NULL;
+    g_autoptr (GError) error = NULL;
+    GHashTableIter iter;
+    gpointer key, value;
 
-        hash = build_launch_environment (launch_environment, TRUE);
-        env_output_stream = get_environment_file_output_stream (launch_environment, &error);
-        if (!env_output_stream) {
-                g_critical ("Failed to set up environment file: %s", error->message);
-                return;
+    hash = build_launch_environment (launch_environment, TRUE);
+    env_output_stream = get_environment_file_output_stream (launch_environment, &error);
+    if (!env_output_stream) {
+        g_critical ("Failed to set up environment file: %s", error->message);
+        return;
+    }
+
+    g_hash_table_iter_init (&iter, hash);
+    while (g_hash_table_iter_next (&iter, &key, &value)) {
+        g_autofree char *line = NULL;
+
+        line = g_strdup_printf ("%s=%s\n", (const char *)key, (const char *)value);
+        if (!g_data_output_stream_put_string (env_output_stream, line, NULL, &error)) {
+            g_critical ("Failed to write environment variable to file: %s", error->message);
+            g_clear_error (&error);
         }
-
-        g_hash_table_iter_init (&iter, hash);
-        while (g_hash_table_iter_next (&iter, &key, &value)) {
-                g_autofree char *line = NULL;
-
-                line = g_strdup_printf ("%s=%s\n", (const char *)key, (const char *)value);
-                if (!g_data_output_stream_put_string (env_output_stream, line, NULL, &error)) {
-                        g_critical ("Failed to write environment variable to file: %s", error->message);
-                        g_clear_error (&error);
-                }
-        }
+    }
 }
 
 static void
@@ -455,10 +464,10 @@ on_session_opened (GdmSession           *session,
                    const char           *session_id,
                    GdmLaunchEnvironment *launch_environment)
 {
-        launch_environment->session_id = g_strdup (session_id);
+    launch_environment->session_id = g_strdup (session_id);
 
-        g_signal_emit (G_OBJECT (launch_environment), signals [OPENED], 0);
-        gdm_session_start_session (launch_environment->session, service_name);
+    g_signal_emit (G_OBJECT (launch_environment), signals[OPENED], 0);
+    gdm_session_start_session (launch_environment->session, service_name);
 }
 
 static void
@@ -467,8 +476,8 @@ on_session_started (GdmSession           *session,
                     int                   pid,
                     GdmLaunchEnvironment *launch_environment)
 {
-        launch_environment->pid = pid;
-        g_signal_emit (G_OBJECT (launch_environment), signals [STARTED], 0);
+    launch_environment->pid = pid;
+    g_signal_emit (G_OBJECT (launch_environment), signals[STARTED], 0);
 }
 
 static void
@@ -476,9 +485,9 @@ on_session_exited (GdmSession           *session,
                    int                   exit_code,
                    GdmLaunchEnvironment *launch_environment)
 {
-        gdm_session_stop_conversation (launch_environment->session, GDM_SESSION_LAUNCH_ENVIRONMENT_SERVICE);
+    gdm_session_stop_conversation (launch_environment->session, GDM_SESSION_LAUNCH_ENVIRONMENT_SERVICE);
 
-        g_signal_emit (G_OBJECT (launch_environment), signals [EXITED], 0, exit_code);
+    g_signal_emit (G_OBJECT (launch_environment), signals[EXITED], 0, exit_code);
 }
 
 static void
@@ -486,9 +495,9 @@ on_session_died (GdmSession           *session,
                  int                   signal_number,
                  GdmLaunchEnvironment *launch_environment)
 {
-        gdm_session_stop_conversation (launch_environment->session, GDM_SESSION_LAUNCH_ENVIRONMENT_SERVICE);
+    gdm_session_stop_conversation (launch_environment->session, GDM_SESSION_LAUNCH_ENVIRONMENT_SERVICE);
 
-        g_signal_emit (G_OBJECT (launch_environment), signals [DIED], 0, signal_number);
+    g_signal_emit (G_OBJECT (launch_environment), signals[DIED], 0, signal_number);
 }
 
 static void
@@ -496,17 +505,17 @@ on_conversation_started (GdmSession           *session,
                          const char           *service_name,
                          GdmLaunchEnvironment *launch_environment)
 {
-        g_autofree char *log_path = NULL;
-        g_autofree char *log_file = NULL;
+    g_autofree char *log_path = NULL;
+    g_autofree char *log_file = NULL;
 
-        log_file = g_strdup ("greeter.log");
+    log_file = g_strdup ("greeter.log");
 
-        log_path = g_build_filename (LOGDIR, log_file, NULL);
+    log_path = g_build_filename (LOGDIR, log_file, NULL);
 
-        gdm_session_setup_for_program (launch_environment->session,
-                                       GDM_SESSION_LAUNCH_ENVIRONMENT_SERVICE,
-                                       launch_environment->dyn_user_name,
-                                       log_path);
+    gdm_session_setup_for_program (launch_environment->session,
+                                   GDM_SESSION_LAUNCH_ENVIRONMENT_SERVICE,
+                                   launch_environment->dyn_user_name,
+                                   log_path);
 }
 
 static void
@@ -514,20 +523,20 @@ on_conversation_stopped (GdmSession           *session,
                          const char           *service_name,
                          GdmLaunchEnvironment *launch_environment)
 {
-        g_autoptr(GdmSession) conversation_session = NULL;
+    g_autoptr (GdmSession) conversation_session = NULL;
 
-        conversation_session = g_steal_pointer (&launch_environment->session);
+    conversation_session = g_steal_pointer (&launch_environment->session);
 
-        g_debug ("GdmLaunchEnvironment: conversation stopped");
+    g_debug ("GdmLaunchEnvironment: conversation stopped");
 
-        if (launch_environment->pid > 1) {
-                gdm_signal_pid (-launch_environment->pid, SIGTERM);
-                g_signal_emit (G_OBJECT (launch_environment), signals [STOPPED], 0);
-        }
+    if (launch_environment->pid > 1) {
+        gdm_signal_pid (-launch_environment->pid, SIGTERM);
+        g_signal_emit (G_OBJECT (launch_environment), signals[STOPPED], 0);
+    }
 
-        if (conversation_session != NULL) {
-                gdm_session_close (conversation_session);
-        }
+    if (conversation_session != NULL) {
+        gdm_session_close (conversation_session);
+    }
 }
 
 gboolean
@@ -536,26 +545,27 @@ gdm_launch_environment_ensure_uid (GdmLaunchEnvironment  *launch_environment,
                                    uid_t                 *uid,
                                    GError               **error)
 {
-        if (launch_environment->dyn_uid != 0) {
-                *uid = launch_environment->dyn_uid;
-                return TRUE;
-        }
-
-        if (!gdm_dynamic_user_store_create (dyn_user_store,
-                                            launch_environment->preferred_user_name,
-                                            launch_environment->user_disp_name,
-                                            launch_environment->user_member_of,
-                                            &launch_environment->dyn_user_name,
-                                            &launch_environment->dyn_uid,
-                                            &launch_environment->dyn_user_home,
-                                            error))
-                return FALSE;
-
-        /* We've allocated the UID, so let's make sure we can deallocate later */
-        g_set_object (&launch_environment->dyn_user_store, dyn_user_store);
-
+    if (launch_environment->dyn_uid != 0) {
         *uid = launch_environment->dyn_uid;
         return TRUE;
+    }
+
+    if (!gdm_dynamic_user_store_create (dyn_user_store,
+                                        launch_environment->preferred_user_name,
+                                        launch_environment->user_disp_name,
+                                        launch_environment->user_member_of,
+                                        &launch_environment->dyn_user_name,
+                                        &launch_environment->dyn_uid,
+                                        &launch_environment->dyn_user_home,
+                                        error)) {
+        return FALSE;
+    }
+
+    /* We've allocated the UID, so let's make sure we can deallocate later */
+    g_set_object (&launch_environment->dyn_user_store, dyn_user_store);
+
+    *uid = launch_environment->dyn_uid;
+    return TRUE;
 }
 
 /**
@@ -567,169 +577,169 @@ gdm_launch_environment_ensure_uid (GdmLaunchEnvironment  *launch_environment,
 gboolean
 gdm_launch_environment_start (GdmLaunchEnvironment *launch_environment)
 {
-        g_autoptr(GError) error = NULL;
+    g_autoptr (GError) error = NULL;
 
-        g_return_val_if_fail (GDM_IS_LAUNCH_ENVIRONMENT (launch_environment), FALSE);
-        g_return_val_if_fail (launch_environment->dyn_uid != 0, FALSE);
+    g_return_val_if_fail (GDM_IS_LAUNCH_ENVIRONMENT (launch_environment), FALSE);
+    g_return_val_if_fail (launch_environment->dyn_uid != 0, FALSE);
 
-        g_debug ("GdmLaunchEnvironment: Starting...");
+    g_debug ("GdmLaunchEnvironment: Starting...");
 
-        launch_environment->session = gdm_session_new (GDM_SESSION_VERIFICATION_MODE_LOGIN,
-                                                       launch_environment->dyn_uid,
-                                                       launch_environment->display_hostname,
-                                                       NULL,
-                                                       launch_environment->display_seat_id,
-                                                       launch_environment->display_is_local,
-                                                       NULL);
+    launch_environment->session = gdm_session_new (GDM_SESSION_VERIFICATION_MODE_LOGIN,
+                                                   launch_environment->dyn_uid,
+                                                   launch_environment->display_hostname,
+                                                   NULL,
+                                                   launch_environment->display_seat_id,
+                                                   launch_environment->display_is_local,
+                                                   NULL);
 
-        g_signal_connect_object (launch_environment->session,
-                                 "conversation-started",
-                                 G_CALLBACK (on_conversation_started),
-                                 launch_environment,
-                                 0);
-        g_signal_connect_object (launch_environment->session,
-                                 "conversation-stopped",
-                                 G_CALLBACK (on_conversation_stopped),
-                                 launch_environment,
-                                 0);
-        g_signal_connect_object (launch_environment->session,
-                                 "setup-complete",
-                                 G_CALLBACK (on_session_setup_complete),
-                                 launch_environment,
-                                 0);
-        g_signal_connect_object (launch_environment->session,
-                                 "session-opened",
-                                 G_CALLBACK (on_session_opened),
-                                 launch_environment,
-                                 0);
-        g_signal_connect_object (launch_environment->session,
-                                 "session-started",
-                                 G_CALLBACK (on_session_started),
-                                 launch_environment,
-                                 0);
-        g_signal_connect_object (launch_environment->session,
-                                 "session-exited",
-                                 G_CALLBACK (on_session_exited),
-                                 launch_environment,
-                                 0);
-        g_signal_connect_object (launch_environment->session,
-                                 "session-died",
-                                 G_CALLBACK (on_session_died),
-                                 launch_environment,
-                                 0);
+    g_signal_connect_object (launch_environment->session,
+                             "conversation-started",
+                             G_CALLBACK (on_conversation_started),
+                             launch_environment,
+                             0);
+    g_signal_connect_object (launch_environment->session,
+                             "conversation-stopped",
+                             G_CALLBACK (on_conversation_stopped),
+                             launch_environment,
+                             0);
+    g_signal_connect_object (launch_environment->session,
+                             "setup-complete",
+                             G_CALLBACK (on_session_setup_complete),
+                             launch_environment,
+                             0);
+    g_signal_connect_object (launch_environment->session,
+                             "session-opened",
+                             G_CALLBACK (on_session_opened),
+                             launch_environment,
+                             0);
+    g_signal_connect_object (launch_environment->session,
+                             "session-started",
+                             G_CALLBACK (on_session_started),
+                             launch_environment,
+                             0);
+    g_signal_connect_object (launch_environment->session,
+                             "session-exited",
+                             G_CALLBACK (on_session_exited),
+                             launch_environment,
+                             0);
+    g_signal_connect_object (launch_environment->session,
+                             "session-died",
+                             G_CALLBACK (on_session_died),
+                             launch_environment,
+                             0);
 
-        gdm_session_start_conversation (launch_environment->session, GDM_SESSION_LAUNCH_ENVIRONMENT_SERVICE);
-        gdm_session_select_session (launch_environment->session, launch_environment->session_name);
+    gdm_session_start_conversation (launch_environment->session, GDM_SESSION_LAUNCH_ENVIRONMENT_SERVICE);
+    gdm_session_select_session (launch_environment->session, launch_environment->session_name);
 
-        g_object_set (G_OBJECT (launch_environment->session),
-                      "session-type", "wayland",
-                      NULL);
+    g_object_set (G_OBJECT (launch_environment->session),
+                  "session-type", "wayland",
+                  NULL);
 
-        return TRUE;
+    return TRUE;
 }
 
 gboolean
 gdm_launch_environment_stop (GdmLaunchEnvironment *launch_environment)
 {
-        g_return_val_if_fail (GDM_IS_LAUNCH_ENVIRONMENT (launch_environment), FALSE);
+    g_return_val_if_fail (GDM_IS_LAUNCH_ENVIRONMENT (launch_environment), FALSE);
 
-        if (launch_environment->pid > 1) {
-                gdm_signal_pid (-launch_environment->pid, SIGTERM);
-        }
+    if (launch_environment->pid > 1) {
+        gdm_signal_pid (-launch_environment->pid, SIGTERM);
+    }
 
-        if (launch_environment->session != NULL) {
-                gdm_session_close (launch_environment->session);
+    if (launch_environment->session != NULL) {
+        gdm_session_close (launch_environment->session);
 
-                g_clear_object (&launch_environment->session);
-        }
+        g_clear_object (&launch_environment->session);
+    }
 
-        if (launch_environment->dyn_uid != 0) {
-                gdm_dynamic_user_store_remove (launch_environment->dyn_user_store,
-                                               launch_environment->dyn_uid);
-                launch_environment->dyn_uid = 0;
-        }
+    if (launch_environment->dyn_uid != 0) {
+        gdm_dynamic_user_store_remove (launch_environment->dyn_user_store,
+                                       launch_environment->dyn_uid);
+        launch_environment->dyn_uid = 0;
+    }
 
-        g_signal_emit (G_OBJECT (launch_environment), signals [STOPPED], 0);
+    g_signal_emit (G_OBJECT (launch_environment), signals[STOPPED], 0);
 
-        return TRUE;
+    return TRUE;
 }
 
 GdmSession *
 gdm_launch_environment_get_session (GdmLaunchEnvironment *launch_environment)
 {
-        g_return_val_if_fail (GDM_IS_LAUNCH_ENVIRONMENT (launch_environment), NULL);
+    g_return_val_if_fail (GDM_IS_LAUNCH_ENVIRONMENT (launch_environment), NULL);
 
-        return launch_environment->session;
+    return launch_environment->session;
 }
 
 char *
 gdm_launch_environment_get_session_id (GdmLaunchEnvironment *launch_environment)
 {
-        g_return_val_if_fail (GDM_IS_LAUNCH_ENVIRONMENT (launch_environment), NULL);
+    g_return_val_if_fail (GDM_IS_LAUNCH_ENVIRONMENT (launch_environment), NULL);
 
-        return g_strdup (launch_environment->session_id);
+    return g_strdup (launch_environment->session_id);
 }
 
 static void
 _gdm_launch_environment_set_display_seat_id (GdmLaunchEnvironment *launch_environment,
                                              const char           *sid)
 {
-        g_free (launch_environment->display_seat_id);
-        launch_environment->display_seat_id = g_strdup (sid);
+    g_free (launch_environment->display_seat_id);
+    launch_environment->display_seat_id = g_strdup (sid);
 }
 
 static void
 _gdm_launch_environment_set_display_hostname (GdmLaunchEnvironment *launch_environment,
                                               const char           *name)
 {
-        g_free (launch_environment->display_hostname);
-        launch_environment->display_hostname = g_strdup (name);
+    g_free (launch_environment->display_hostname);
+    launch_environment->display_hostname = g_strdup (name);
 }
 
 static void
 _gdm_launch_environment_set_display_is_local (GdmLaunchEnvironment *launch_environment,
                                               gboolean              is_local)
 {
-        launch_environment->display_is_local = is_local;
+    launch_environment->display_is_local = is_local;
 }
 
 static void
 _gdm_launch_environment_set_preferred_user_name (GdmLaunchEnvironment *launch_environment,
                                                  const char           *name)
 {
-        g_free (launch_environment->preferred_user_name);
-        launch_environment->preferred_user_name = g_strdup (name);
+    g_free (launch_environment->preferred_user_name);
+    launch_environment->preferred_user_name = g_strdup (name);
 }
 
 static void
 _gdm_launch_environment_set_user_disp_name (GdmLaunchEnvironment *launch_environment,
                                             const char           *disp_name)
 {
-        g_free (launch_environment->user_disp_name);
-        launch_environment->user_disp_name = g_strdup (disp_name);
+    g_free (launch_environment->user_disp_name);
+    launch_environment->user_disp_name = g_strdup (disp_name);
 }
 
 static void
 _gdm_launch_environment_set_user_member_of (GdmLaunchEnvironment *launch_environment,
                                             const char           *member_of)
 {
-        g_free (launch_environment->user_member_of);
-        launch_environment->user_member_of = g_strdup (member_of);
+    g_free (launch_environment->user_member_of);
+    launch_environment->user_member_of = g_strdup (member_of);
 }
 
 static void
 _gdm_launch_environment_set_dconf_profile (GdmLaunchEnvironment *launch_environment,
-                                            const char           *profile)
+                                           const char           *profile)
 {
-        g_free (launch_environment->dconf_profile);
-        launch_environment->dconf_profile = g_strdup (profile);
+    g_free (launch_environment->dconf_profile);
+    launch_environment->dconf_profile = g_strdup (profile);
 }
 
 static void
 _gdm_launch_environment_set_session_name (GdmLaunchEnvironment *launch_environment,
                                           const char           *session_name)
 {
-        g_set_str (&launch_environment->session_name, session_name);
+    g_set_str (&launch_environment->session_name, session_name);
 }
 
 static void
@@ -738,39 +748,39 @@ gdm_launch_environment_set_property (GObject      *object,
                                      const GValue *value,
                                      GParamSpec   *pspec)
 {
-        GdmLaunchEnvironment *self;
+    GdmLaunchEnvironment *self;
 
-        self = GDM_LAUNCH_ENVIRONMENT (object);
+    self = GDM_LAUNCH_ENVIRONMENT (object);
 
-        switch (prop_id) {
-        case PROP_DISPLAY_SEAT_ID:
-                _gdm_launch_environment_set_display_seat_id (self, g_value_get_string (value));
-                break;
-        case PROP_DISPLAY_HOSTNAME:
-                _gdm_launch_environment_set_display_hostname (self, g_value_get_string (value));
-                break;
-        case PROP_DISPLAY_IS_LOCAL:
-                _gdm_launch_environment_set_display_is_local (self, g_value_get_boolean (value));
-                break;
-        case PROP_PREFERRED_USER_NAME:
-                _gdm_launch_environment_set_preferred_user_name (self, g_value_get_string (value));
-                break;
-        case PROP_USER_DISP_NAME:
-                _gdm_launch_environment_set_user_disp_name (self, g_value_get_string (value));
-                break;
-        case PROP_USER_MEMBER_OF:
-                _gdm_launch_environment_set_user_member_of (self, g_value_get_string (value));
-                break;
-        case PROP_DCONF_PROFILE:
-                _gdm_launch_environment_set_dconf_profile (self, g_value_get_string (value));
-                break;
-        case PROP_SESSION_NAME:
-                _gdm_launch_environment_set_session_name (self, g_value_get_string (value));
-                break;
-        default:
-                G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
-                break;
-        }
+    switch (prop_id) {
+    case PROP_DISPLAY_SEAT_ID:
+        _gdm_launch_environment_set_display_seat_id (self, g_value_get_string (value));
+        break;
+    case PROP_DISPLAY_HOSTNAME:
+        _gdm_launch_environment_set_display_hostname (self, g_value_get_string (value));
+        break;
+    case PROP_DISPLAY_IS_LOCAL:
+        _gdm_launch_environment_set_display_is_local (self, g_value_get_boolean (value));
+        break;
+    case PROP_PREFERRED_USER_NAME:
+        _gdm_launch_environment_set_preferred_user_name (self, g_value_get_string (value));
+        break;
+    case PROP_USER_DISP_NAME:
+        _gdm_launch_environment_set_user_disp_name (self, g_value_get_string (value));
+        break;
+    case PROP_USER_MEMBER_OF:
+        _gdm_launch_environment_set_user_member_of (self, g_value_get_string (value));
+        break;
+    case PROP_DCONF_PROFILE:
+        _gdm_launch_environment_set_dconf_profile (self, g_value_get_string (value));
+        break;
+    case PROP_SESSION_NAME:
+        _gdm_launch_environment_set_session_name (self, g_value_get_string (value));
+        break;
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+        break;
+    }
 }
 
 static void
@@ -779,173 +789,173 @@ gdm_launch_environment_get_property (GObject    *object,
                                      GValue     *value,
                                      GParamSpec *pspec)
 {
-        GdmLaunchEnvironment *self;
+    GdmLaunchEnvironment *self;
 
-        self = GDM_LAUNCH_ENVIRONMENT (object);
+    self = GDM_LAUNCH_ENVIRONMENT (object);
 
-        switch (prop_id) {
-        case PROP_DISPLAY_SEAT_ID:
-                g_value_set_string (value, self->display_seat_id);
-                break;
-        case PROP_DISPLAY_HOSTNAME:
-                g_value_set_string (value, self->display_hostname);
-                break;
-        case PROP_DISPLAY_IS_LOCAL:
-                g_value_set_boolean (value, self->display_is_local);
-                break;
-        case PROP_PREFERRED_USER_NAME:
-                g_value_set_string (value, self->preferred_user_name);
-                break;
-        case PROP_USER_DISP_NAME:
-                g_value_set_string (value, self->user_disp_name);
-                break;
-        case PROP_USER_MEMBER_OF:
-                g_value_set_string (value, self->user_member_of);
-                break;
-        case PROP_DCONF_PROFILE:
-                g_value_set_string (value, self->dconf_profile);
-                break;
-        case PROP_SESSION_NAME:
-                g_value_set_string (value, self->session_name);
-                break;
-        default:
-                G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
-                break;
-        }
+    switch (prop_id) {
+    case PROP_DISPLAY_SEAT_ID:
+        g_value_set_string (value, self->display_seat_id);
+        break;
+    case PROP_DISPLAY_HOSTNAME:
+        g_value_set_string (value, self->display_hostname);
+        break;
+    case PROP_DISPLAY_IS_LOCAL:
+        g_value_set_boolean (value, self->display_is_local);
+        break;
+    case PROP_PREFERRED_USER_NAME:
+        g_value_set_string (value, self->preferred_user_name);
+        break;
+    case PROP_USER_DISP_NAME:
+        g_value_set_string (value, self->user_disp_name);
+        break;
+    case PROP_USER_MEMBER_OF:
+        g_value_set_string (value, self->user_member_of);
+        break;
+    case PROP_DCONF_PROFILE:
+        g_value_set_string (value, self->dconf_profile);
+        break;
+    case PROP_SESSION_NAME:
+        g_value_set_string (value, self->session_name);
+        break;
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+        break;
+    }
 }
 
 static void
 gdm_launch_environment_class_init (GdmLaunchEnvironmentClass *klass)
 {
-        GObjectClass    *object_class = G_OBJECT_CLASS (klass);
+    GObjectClass *object_class = G_OBJECT_CLASS (klass);
 
-        object_class->get_property = gdm_launch_environment_get_property;
-        object_class->set_property = gdm_launch_environment_set_property;
-        object_class->finalize = gdm_launch_environment_finalize;
+    object_class->get_property = gdm_launch_environment_get_property;
+    object_class->set_property = gdm_launch_environment_set_property;
+    object_class->finalize = gdm_launch_environment_finalize;
 
-        props[PROP_DISPLAY_SEAT_ID] = g_param_spec_string ("display-seat-id",
-                                                           NULL, NULL,
-                                                           NULL,
-                                                           G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
-        props[PROP_DISPLAY_HOSTNAME] = g_param_spec_string ("display-hostname",
-                                                            NULL, NULL,
-                                                            NULL,
-                                                            G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
-        props[PROP_DISPLAY_IS_LOCAL] = g_param_spec_boolean ("display-is-local",
-                                                             NULL, NULL,
-                                                             FALSE,
-                                                             G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
-        props[PROP_PREFERRED_USER_NAME] = g_param_spec_string ("preferred-user-name",
-                                                               NULL, NULL,
-                                                               NULL,
-                                                               G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_USER_DISP_NAME] = g_param_spec_string ("user-display-name",
-                                                          NULL, NULL,
-                                                          NULL,
-                                                          G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_USER_MEMBER_OF] = g_param_spec_string ("user-member-of",
-                                                          NULL, NULL,
-                                                          NULL,
-                                                          G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_DCONF_PROFILE] = g_param_spec_string ("dconf-profile",
-                                                         NULL, NULL,
-                                                         NULL,
-                                                         G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
-        props[PROP_SESSION_NAME] = g_param_spec_string ("session-name",
+    props[PROP_DISPLAY_SEAT_ID] = g_param_spec_string ("display-seat-id",
+                                                       NULL, NULL,
+                                                       NULL,
+                                                       G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
+    props[PROP_DISPLAY_HOSTNAME] = g_param_spec_string ("display-hostname",
                                                         NULL, NULL,
                                                         NULL,
                                                         G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
+    props[PROP_DISPLAY_IS_LOCAL] = g_param_spec_boolean ("display-is-local",
+                                                         NULL, NULL,
+                                                         FALSE,
+                                                         G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
+    props[PROP_PREFERRED_USER_NAME] = g_param_spec_string ("preferred-user-name",
+                                                           NULL, NULL,
+                                                           NULL,
+                                                           G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_USER_DISP_NAME] = g_param_spec_string ("user-display-name",
+                                                      NULL, NULL,
+                                                      NULL,
+                                                      G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_USER_MEMBER_OF] = g_param_spec_string ("user-member-of",
+                                                      NULL, NULL,
+                                                      NULL,
+                                                      G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_DCONF_PROFILE] = g_param_spec_string ("dconf-profile",
+                                                     NULL, NULL,
+                                                     NULL,
+                                                     G_PARAM_READWRITE | G_PARAM_CONSTRUCT | G_PARAM_STATIC_STRINGS);
+    props[PROP_SESSION_NAME] = g_param_spec_string ("session-name",
+                                                    NULL, NULL,
+                                                    NULL,
+                                                    G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
 
-        g_object_class_install_properties (object_class, N_PROPS, props);
-        signals [OPENED] =
-                g_signal_new ("opened",
-                              G_OBJECT_CLASS_TYPE (object_class),
-                              G_SIGNAL_RUN_FIRST,
-                              0,
-                              NULL,
-                              NULL,
-                              g_cclosure_marshal_VOID__VOID,
-                              G_TYPE_NONE,
-                              0);
-        signals [STARTED] =
-                g_signal_new ("started",
-                              G_OBJECT_CLASS_TYPE (object_class),
-                              G_SIGNAL_RUN_FIRST,
-                              0,
-                              NULL,
-                              NULL,
-                              g_cclosure_marshal_VOID__VOID,
-                              G_TYPE_NONE,
-                              0);
-        signals [STOPPED] =
-                g_signal_new ("stopped",
-                              G_OBJECT_CLASS_TYPE (object_class),
-                              G_SIGNAL_RUN_FIRST,
-                              0,
-                              NULL,
-                              NULL,
-                              g_cclosure_marshal_VOID__VOID,
-                              G_TYPE_NONE,
-                              0);
-        signals [EXITED] =
-                g_signal_new ("exited",
-                              G_OBJECT_CLASS_TYPE (object_class),
-                              G_SIGNAL_RUN_FIRST,
-                              0,
-                              NULL,
-                              NULL,
-                              g_cclosure_marshal_VOID__INT,
-                              G_TYPE_NONE,
-                              1,
-                              G_TYPE_INT);
-        signals [DIED] =
-                g_signal_new ("died",
-                              G_OBJECT_CLASS_TYPE (object_class),
-                              G_SIGNAL_RUN_FIRST,
-                              0,
-                              NULL,
-                              NULL,
-                              g_cclosure_marshal_VOID__INT,
-                              G_TYPE_NONE,
-                              1,
-                              G_TYPE_INT);
+    g_object_class_install_properties (object_class, N_PROPS, props);
+    signals[OPENED] =
+        g_signal_new ("opened",
+                      G_OBJECT_CLASS_TYPE (object_class),
+                      G_SIGNAL_RUN_FIRST,
+                      0,
+                      NULL,
+                      NULL,
+                      g_cclosure_marshal_VOID__VOID,
+                      G_TYPE_NONE,
+                      0);
+    signals[STARTED] =
+        g_signal_new ("started",
+                      G_OBJECT_CLASS_TYPE (object_class),
+                      G_SIGNAL_RUN_FIRST,
+                      0,
+                      NULL,
+                      NULL,
+                      g_cclosure_marshal_VOID__VOID,
+                      G_TYPE_NONE,
+                      0);
+    signals[STOPPED] =
+        g_signal_new ("stopped",
+                      G_OBJECT_CLASS_TYPE (object_class),
+                      G_SIGNAL_RUN_FIRST,
+                      0,
+                      NULL,
+                      NULL,
+                      g_cclosure_marshal_VOID__VOID,
+                      G_TYPE_NONE,
+                      0);
+    signals[EXITED] =
+        g_signal_new ("exited",
+                      G_OBJECT_CLASS_TYPE (object_class),
+                      G_SIGNAL_RUN_FIRST,
+                      0,
+                      NULL,
+                      NULL,
+                      g_cclosure_marshal_VOID__INT,
+                      G_TYPE_NONE,
+                      1,
+                      G_TYPE_INT);
+    signals[DIED] =
+        g_signal_new ("died",
+                      G_OBJECT_CLASS_TYPE (object_class),
+                      G_SIGNAL_RUN_FIRST,
+                      0,
+                      NULL,
+                      NULL,
+                      g_cclosure_marshal_VOID__INT,
+                      G_TYPE_NONE,
+                      1,
+                      G_TYPE_INT);
 }
 
 static void
 gdm_launch_environment_init (GdmLaunchEnvironment *launch_environment)
 {
-        launch_environment->session_name = NULL;
-        launch_environment->session = NULL;
+    launch_environment->session_name = NULL;
+    launch_environment->session = NULL;
 }
 
 static void
 gdm_launch_environment_finalize (GObject *object)
 {
-        GdmLaunchEnvironment *launch_environment;
+    GdmLaunchEnvironment *launch_environment;
 
-        g_return_if_fail (object != NULL);
-        g_return_if_fail (GDM_IS_LAUNCH_ENVIRONMENT (object));
+    g_return_if_fail (object != NULL);
+    g_return_if_fail (GDM_IS_LAUNCH_ENVIRONMENT (object));
 
-        launch_environment = GDM_LAUNCH_ENVIRONMENT (object);
+    launch_environment = GDM_LAUNCH_ENVIRONMENT (object);
 
-        gdm_launch_environment_stop (launch_environment);
+    gdm_launch_environment_stop (launch_environment);
 
-        g_clear_object (&launch_environment->session);
+    g_clear_object (&launch_environment->session);
 
-        g_free (launch_environment->session_name);
-        g_free (launch_environment->preferred_user_name);
-        g_free (launch_environment->dyn_user_name);
-        g_free (launch_environment->dyn_user_home);
-        g_free (launch_environment->user_disp_name);
-        g_free (launch_environment->user_member_of);
-        g_free (launch_environment->dconf_profile);
-        g_free (launch_environment->display_seat_id);
-        g_free (launch_environment->display_hostname);
-        g_free (launch_environment->session_id);
+    g_free (launch_environment->session_name);
+    g_free (launch_environment->preferred_user_name);
+    g_free (launch_environment->dyn_user_name);
+    g_free (launch_environment->dyn_user_home);
+    g_free (launch_environment->user_disp_name);
+    g_free (launch_environment->user_member_of);
+    g_free (launch_environment->dconf_profile);
+    g_free (launch_environment->display_seat_id);
+    g_free (launch_environment->display_hostname);
+    g_free (launch_environment->session_id);
 
-        g_clear_object (&launch_environment->dyn_user_store);
+    g_clear_object (&launch_environment->dyn_user_store);
 
-        G_OBJECT_CLASS (gdm_launch_environment_parent_class)->finalize (object);
+    G_OBJECT_CLASS (gdm_launch_environment_parent_class)->finalize (object);
 }
 
 GdmLaunchEnvironment *
@@ -953,16 +963,16 @@ gdm_create_greeter_launch_environment (const char *seat_id,
                                        const char *display_hostname,
                                        gboolean    display_is_local)
 {
-        return g_object_new (GDM_TYPE_LAUNCH_ENVIRONMENT,
-                             "session-name", GDM_GREETER_SESSION,
-                             "preferred-user-name", GDM_GREETER_USERNAME,
-                             "user-display-name", GDM_GREETER_DISP_NAME,
-                             "user-member-of", GDM_GROUPNAME,
-                             "dconf-profile", GDM_DCONF_PROFILE,
-                             "display-seat-id", seat_id,
-                             "display-hostname", display_hostname,
-                             "display-is-local", display_is_local,
-                             NULL);
+    return g_object_new (GDM_TYPE_LAUNCH_ENVIRONMENT,
+                         "session-name", GDM_GREETER_SESSION,
+                         "preferred-user-name", GDM_GREETER_USERNAME,
+                         "user-display-name", GDM_GREETER_DISP_NAME,
+                         "user-member-of", GDM_GROUPNAME,
+                         "dconf-profile", GDM_DCONF_PROFILE,
+                         "display-seat-id", seat_id,
+                         "display-hostname", display_hostname,
+                         "display-is-local", display_is_local,
+                         NULL);
 }
 
 GdmLaunchEnvironment *
@@ -970,14 +980,14 @@ gdm_create_initial_setup_launch_environment (const char *seat_id,
                                              const char *display_hostname,
                                              gboolean    display_is_local)
 {
-        return g_object_new (GDM_TYPE_LAUNCH_ENVIRONMENT,
-                             "session-name", INITIAL_SETUP_SESSION,
-                             "preferred-user-name", INITIAL_SETUP_USERNAME,
-                             "user-display-name", INITIAL_SETUP_DISP_NAME,
-                             "user-member-of", INITIAL_SETUP_GROUPNAME,
-                             "dconf-profile", INITIAL_SETUP_DCONF_PROFILE,
-                             "display-seat-id", seat_id,
-                             "display-hostname", display_hostname,
-                             "display-is-local", display_is_local,
-                             NULL);
+    return g_object_new (GDM_TYPE_LAUNCH_ENVIRONMENT,
+                         "session-name", INITIAL_SETUP_SESSION,
+                         "preferred-user-name", INITIAL_SETUP_USERNAME,
+                         "user-display-name", INITIAL_SETUP_DISP_NAME,
+                         "user-member-of", INITIAL_SETUP_GROUPNAME,
+                         "dconf-profile", INITIAL_SETUP_DCONF_PROFILE,
+                         "display-seat-id", seat_id,
+                         "display-hostname", display_hostname,
+                         "display-is-local", display_is_local,
+                         NULL);
 }

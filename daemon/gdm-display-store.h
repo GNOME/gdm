@@ -32,7 +32,7 @@ G_DECLARE_FINAL_TYPE (GdmDisplayStore, gdm_display_store, GDM, DISPLAY_STORE, GO
 
 typedef enum
 {
-         GDM_DISPLAY_STORE_ERROR_GENERAL
+    GDM_DISPLAY_STORE_ERROR_GENERAL
 } GdmDisplayStoreError;
 
 #define GDM_DISPLAY_STORE_ERROR gdm_display_store_error_quark ()
@@ -41,27 +41,32 @@ typedef gboolean (*GdmDisplayStoreFunc) (const char *id,
                                          GdmDisplay *display,
                                          gpointer    user_data);
 
-GQuark              gdm_display_store_error_quark              (void);
+GQuark gdm_display_store_error_quark (void);
 
-GdmDisplayStore *   gdm_display_store_new                      (void);
+GdmDisplayStore * gdm_display_store_new (void);
 
-void                gdm_display_store_add                      (GdmDisplayStore    *store,
-                                                                GdmDisplay         *display);
-void                gdm_display_store_clear                    (GdmDisplayStore    *store);
-gboolean            gdm_display_store_remove                   (GdmDisplayStore    *store,
-                                                                GdmDisplay         *display);
-void                gdm_display_store_foreach                  (GdmDisplayStore    *store,
-                                                                GdmDisplayStoreFunc func,
-                                                                gpointer            user_data);
-guint               gdm_display_store_foreach_remove           (GdmDisplayStore    *store,
-                                                                GdmDisplayStoreFunc func,
-                                                                gpointer            user_data);
-GdmDisplay *        gdm_display_store_lookup                   (GdmDisplayStore    *store,
-                                                                const char         *id);
+void gdm_display_store_add (GdmDisplayStore *store,
+                            GdmDisplay      *display);
 
-GdmDisplay *        gdm_display_store_find                     (GdmDisplayStore    *store,
-                                                                GdmDisplayStoreFunc predicate,
-                                                                gpointer            user_data);
+void gdm_display_store_clear (GdmDisplayStore *store);
+
+gboolean gdm_display_store_remove (GdmDisplayStore *store,
+                                   GdmDisplay      *display);
+
+void gdm_display_store_foreach (GdmDisplayStore     *store,
+                                GdmDisplayStoreFunc  func,
+                                gpointer             user_data);
+
+guint gdm_display_store_foreach_remove (GdmDisplayStore     *store,
+                                        GdmDisplayStoreFunc  func,
+                                        gpointer             user_data);
+
+GdmDisplay * gdm_display_store_lookup (GdmDisplayStore *store,
+                                       const char      *id);
+
+GdmDisplay * gdm_display_store_find (GdmDisplayStore     *store,
+                                     GdmDisplayStoreFunc  predicate,
+                                     gpointer             user_data);
 
 
 G_END_DECLS

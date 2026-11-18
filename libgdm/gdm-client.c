@@ -34,23 +34,23 @@
 #include "gdm-client-glue.h"
 #include "gdm-manager-glue.h"
 
-#define SESSION_DBUS_PATH      "/org/gnome/DisplayManager/Session"
+#define SESSION_DBUS_PATH "/org/gnome/DisplayManager/Session"
 
 struct _GdmClient
 {
-        GObject             parent;
+    GObject parent;
 
-        GdmUserVerifier    *user_verifier;
-        GdmUserVerifier    *user_verifier_for_reauth;
-        GHashTable         *user_verifier_extensions;
+    GdmUserVerifier *user_verifier;
+    GdmUserVerifier *user_verifier_for_reauth;
+    GHashTable *user_verifier_extensions;
 
-        GdmGreeter         *greeter;
+    GdmGreeter *greeter;
 
-        char              **enabled_extensions;
+    char **enabled_extensions;
 };
 
-static void     gdm_client_dispose     (GObject        *object);
-static void     gdm_client_finalize    (GObject        *object);
+static void gdm_client_dispose (GObject *object);
+static void gdm_client_finalize (GObject *object);
 
 G_DEFINE_TYPE (GdmClient, gdm_client, G_TYPE_OBJECT);
 
@@ -59,72 +59,73 @@ static gpointer client_object = NULL;
 GQuark
 gdm_client_error_quark (void)
 {
-        static GQuark error_quark = 0;
+    static GQuark error_quark = 0;
 
-        if (error_quark == 0)
-                error_quark = g_quark_from_static_string ("gdm-client");
+    if (error_quark == 0) {
+        error_quark = g_quark_from_static_string ("gdm-client");
+    }
 
-        return error_quark;
+    return error_quark;
 }
 
 static GQuark
 gdm_client_user_verifier_extensions_quark (void)
 {
-        static gpointer quark_initialized = 0;
-        static GQuark quark = 0;
+    static gpointer quark_initialized = 0;
+    static GQuark quark = 0;
 
-        if (g_once_init_enter (&quark_initialized)) {
-                quark = g_quark_from_static_string ("gdm-client-user-verifier-extensions");
-                g_once_init_leave (&quark_initialized, GINT_TO_POINTER (TRUE));
-        }
+    if (g_once_init_enter (&quark_initialized)) {
+        quark = g_quark_from_static_string ("gdm-client-user-verifier-extensions");
+        g_once_init_leave (&quark_initialized, GINT_TO_POINTER (TRUE));
+    }
 
-        return quark;
+    return quark;
 }
 
 static GDBusConnection *
 gdm_client_get_open_connection (GdmClient *client)
 {
-        GDBusProxy *proxy = NULL;
+    GDBusProxy *proxy = NULL;
 
-        if (client->user_verifier != NULL) {
-                proxy = G_DBUS_PROXY (client->user_verifier);
-        } else if (client->greeter != NULL) {
-                proxy = G_DBUS_PROXY (client->greeter);
+    if (client->user_verifier != NULL) {
+        proxy = G_DBUS_PROXY (client->user_verifier);
+    } else if (client->greeter != NULL) {
+        proxy = G_DBUS_PROXY (client->greeter);
+    }
+
+    if (proxy != NULL) {
+        GDBusConnection *connection = g_dbus_proxy_get_connection (proxy);
+
+        if (G_UNLIKELY (g_dbus_connection_is_closed (connection))) {
+            g_critical ("%s: connection is closed",
+                        g_type_name_from_instance ((GTypeInstance *) proxy));
+            return NULL;
         }
 
-        if (proxy != NULL) {
-                GDBusConnection *connection = g_dbus_proxy_get_connection (proxy);
+        return connection;
+    }
 
-                if G_UNLIKELY (g_dbus_connection_is_closed (connection)) {
-                        g_critical ("%s: connection is closed",
-                                    g_type_name_from_instance ((GTypeInstance *) proxy));
-                        return NULL;
-                }
-
-                return connection;
-        }
-
-        return NULL;
+    return NULL;
 }
 
 static void
-on_got_manager (GObject             *object,
-                GAsyncResult        *result,
-                gpointer             user_data)
+on_got_manager (GObject      *object,
+                GAsyncResult *result,
+                gpointer      user_data)
 {
-        g_autoptr(GTask)      task = user_data;
-        g_autoptr(GdmManager) manager = NULL;
-        g_autoptr(GError)     error = NULL;
+    g_autoptr (GTask) task = user_data;
+    g_autoptr (GdmManager) manager = NULL;
+    g_autoptr (GError) error = NULL;
 
-        manager = gdm_manager_proxy_new_finish (result, &error);
+    manager = gdm_manager_proxy_new_finish (result, &error);
 
-        if (error != NULL) {
-                g_task_return_error (task, g_steal_pointer (&error));
-        } else {
-                g_task_return_pointer (task,
-                                       g_steal_pointer (&manager),
-                                       (GDestroyNotify) g_object_unref);
-        }
+    if (error != NULL) {
+        g_task_return_error (task, g_steal_pointer (&error));
+    } else {
+        g_task_return_pointer (task,
+                               g_steal_pointer (&manager),
+                               (GDestroyNotify) g_object_unref);
+    }
 }
 
 static void
@@ -133,447 +134,451 @@ get_manager (GdmClient           *client,
              GAsyncReadyCallback  callback,
              gpointer             user_data)
 {
-        GTask *task;
+    GTask *task;
 
-        task = g_task_new (G_OBJECT (client),
-                           cancellable,
-                           callback,
-                           user_data);
+    task = g_task_new (G_OBJECT (client),
+                       cancellable,
+                       callback,
+                       user_data);
 
-        gdm_manager_proxy_new_for_bus (G_BUS_TYPE_SYSTEM,
-                                       G_DBUS_PROXY_FLAGS_NONE,
-                                       "org.gnome.DisplayManager",
-                                       "/org/gnome/DisplayManager/Manager",
-                                       cancellable,
-                                       on_got_manager,
-                                       task);
+    gdm_manager_proxy_new_for_bus (G_BUS_TYPE_SYSTEM,
+                                   G_DBUS_PROXY_FLAGS_NONE,
+                                   "org.gnome.DisplayManager",
+                                   "/org/gnome/DisplayManager/Manager",
+                                   cancellable,
+                                   on_got_manager,
+                                   task);
 }
 
 typedef struct {
-        GTask           *task;
-        GdmUserVerifier *user_verifier;
+    GTask *task;
+    GdmUserVerifier *user_verifier;
 } UserVerifierData;
 
 static UserVerifierData *
-user_verifier_data_new (GTask *task, GdmUserVerifier *user_verifier)
+user_verifier_data_new (GTask           *task,
+                        GdmUserVerifier *user_verifier)
 {
-        UserVerifierData *data;
+    UserVerifierData *data;
 
-        data = g_slice_new (UserVerifierData);
-        data->task = g_object_ref (task);
-        data->user_verifier = g_object_ref (user_verifier);
+    data = g_slice_new (UserVerifierData);
+    data->task = g_object_ref (task);
+    data->user_verifier = g_object_ref (user_verifier);
 
-        return data;
+    return data;
 }
 
 static void
 user_verifier_data_free (UserVerifierData *data)
 {
-        g_object_unref (data->task);
-        g_object_unref (data->user_verifier);
-        g_slice_free (UserVerifierData, data);
+    g_object_unref (data->task);
+    g_object_unref (data->user_verifier);
+    g_slice_free (UserVerifierData, data);
 }
 
 static void
-complete_user_verifier_proxy_operation (GdmClient          *client,
-                                        UserVerifierData   *data)
+complete_user_verifier_proxy_operation (GdmClient        *client,
+                                        UserVerifierData *data)
 {
-        g_task_return_pointer (data->task,
-                               g_object_ref (data->user_verifier),
-                               (GDestroyNotify) g_object_unref);
-        user_verifier_data_free (data);
+    g_task_return_pointer (data->task,
+                           g_object_ref (data->user_verifier),
+                           (GDestroyNotify) g_object_unref);
+    user_verifier_data_free (data);
 }
 
 static void
-maybe_complete_user_verifier_proxy_operation (GdmClient          *client,
-                                              UserVerifierData   *data)
+maybe_complete_user_verifier_proxy_operation (GdmClient        *client,
+                                              UserVerifierData *data)
 {
-        GHashTable *user_verifier_extensions;
-        GHashTableIter iter;
-        gpointer key, value;
+    GHashTable *user_verifier_extensions;
+    GHashTableIter iter;
+    gpointer key, value;
 
-        user_verifier_extensions = g_object_get_qdata (G_OBJECT (data->user_verifier),
-                                                       gdm_client_user_verifier_extensions_quark ());
-        if (user_verifier_extensions != NULL) {
-                g_hash_table_iter_init (&iter, user_verifier_extensions);
-                while (g_hash_table_iter_next (&iter, &key, &value)) {
-                        if (value == NULL)
-                                return;
-                }
-        }
-
-        complete_user_verifier_proxy_operation (client, data);
-}
-
-static void
-on_user_verifier_choice_list_proxy_created (GObject            *source,
-                                            GAsyncResult       *result,
-                                            UserVerifierData   *data)
-{
-        GHashTable *user_verifier_extensions;
-        g_autoptr(GdmClient)       client = NULL;
-        GdmUserVerifierChoiceList *choice_list;
-        g_autoptr(GError)          error = NULL;
-
-        client = GDM_CLIENT (g_async_result_get_source_object (G_ASYNC_RESULT (data->task)));
-
-        user_verifier_extensions = g_object_get_qdata (G_OBJECT (data->user_verifier),
-                                                       gdm_client_user_verifier_extensions_quark ());
-        choice_list = gdm_user_verifier_choice_list_proxy_new_finish (result, &error);
-
-        if (choice_list == NULL) {
-                g_debug ("Couldn't create UserVerifier ChoiceList proxy: %s", error->message);
-                g_hash_table_remove (user_verifier_extensions, gdm_user_verifier_choice_list_interface_info ()->name);
-        } else {
-                g_hash_table_replace (user_verifier_extensions, gdm_user_verifier_choice_list_interface_info ()->name, choice_list);
-        }
-
-        maybe_complete_user_verifier_proxy_operation (client, data);
-}
-
-static void
-on_user_verifier_custom_json_proxy_created (GObject            *source,
-                                            GAsyncResult       *result,
-                                            UserVerifierData   *data)
-{
-        GHashTable *user_verifier_extensions;
-        g_autoptr(GdmClient) client = NULL;
-        GdmUserVerifierCustomJSON *custom_json;
-        g_autoptr(GError) error = NULL;
-
-        client = GDM_CLIENT (g_async_result_get_source_object (G_ASYNC_RESULT (data->task)));
-
-        user_verifier_extensions = g_object_get_qdata (G_OBJECT (data->user_verifier),
-                                                       gdm_client_user_verifier_extensions_quark ());
-        custom_json = gdm_user_verifier_custom_json_proxy_new_finish (result, &error);
-
-        if (custom_json == NULL) {
-                g_warning ("Couldn't create UserVerifier CustomJSON proxy: %s", error->message);
-                g_hash_table_remove (user_verifier_extensions,
-                                     gdm_user_verifier_custom_json_interface_info ()->name);
-        } else {
-                g_hash_table_replace (user_verifier_extensions,
-                                      gdm_user_verifier_custom_json_interface_info ()->name,
-                                      custom_json);
-        }
-
-        maybe_complete_user_verifier_proxy_operation (client, data);
-}
-
-static void
-on_user_verifier_extensions_enabled (GdmUserVerifier    *user_verifier,
-                                     GAsyncResult       *result,
-                                     UserVerifierData   *data)
-{
-        g_autoptr(GdmClient)       client = NULL;
-        GHashTable *user_verifier_extensions;
-        GCancellable *cancellable;
-        GDBusConnection *connection;
-        g_autoptr(GError) error = NULL;
-        size_t     i;
-
-        client = GDM_CLIENT (g_async_result_get_source_object (G_ASYNC_RESULT (data->task)));
-        cancellable = g_task_get_cancellable (data->task);
-        user_verifier_extensions = g_object_get_qdata (G_OBJECT (user_verifier),
-                                                       gdm_client_user_verifier_extensions_quark ());
-
-        gdm_user_verifier_call_enable_extensions_finish (user_verifier, result, &error);
-
-        if (error != NULL) {
-                g_debug ("Couldn't enable user verifier extensions: %s",
-                         error->message);
-                complete_user_verifier_proxy_operation (client, data);
+    user_verifier_extensions = g_object_get_qdata (G_OBJECT (data->user_verifier),
+                                                   gdm_client_user_verifier_extensions_quark ());
+    if (user_verifier_extensions != NULL) {
+        g_hash_table_iter_init (&iter, user_verifier_extensions);
+        while (g_hash_table_iter_next (&iter, &key, &value)) {
+            if (value == NULL) {
                 return;
+            }
         }
+    }
 
-        connection = g_dbus_proxy_get_connection (G_DBUS_PROXY (user_verifier));
+    complete_user_verifier_proxy_operation (client, data);
+}
 
-        for (i = 0; client->enabled_extensions[i] != NULL; i++) {
-                g_debug ("Enabled extensions[%lu] = %s", i, client->enabled_extensions[i]);
-                g_hash_table_insert (user_verifier_extensions, client->enabled_extensions[i], NULL);
+static void
+on_user_verifier_choice_list_proxy_created (GObject          *source,
+                                            GAsyncResult     *result,
+                                            UserVerifierData *data)
+{
+    GHashTable *user_verifier_extensions;
+    g_autoptr (GdmClient) client = NULL;
+    GdmUserVerifierChoiceList *choice_list;
+    g_autoptr (GError) error = NULL;
 
-                if (g_str_equal (client->enabled_extensions[i],
-                                 gdm_user_verifier_choice_list_interface_info ()->name)) {
-                        g_hash_table_insert (user_verifier_extensions, client->enabled_extensions[i], NULL);
-                        gdm_user_verifier_choice_list_proxy_new (connection,
-                                                                 G_DBUS_PROXY_FLAGS_NONE,
-                                                                 NULL,
-                                                                 SESSION_DBUS_PATH,
-                                                                 cancellable,
-                                                                 (GAsyncReadyCallback)
-                                                                 on_user_verifier_choice_list_proxy_created,
-                                                                 data);
-                } else if (g_str_equal (client->enabled_extensions[i],
-                                        gdm_user_verifier_custom_json_interface_info ()->name)) {
-                        g_hash_table_insert (user_verifier_extensions, client->enabled_extensions[i], NULL);
-                        gdm_user_verifier_custom_json_proxy_new (connection,
-                                                                 G_DBUS_PROXY_FLAGS_NONE,
-                                                                 NULL,
-                                                                 SESSION_DBUS_PATH,
-                                                                 cancellable,
-                                                                 (GAsyncReadyCallback)
-                                                                 on_user_verifier_custom_json_proxy_created,
-                                                                 data);
-                } else {
-                        g_debug ("User verifier extension %s is unsupported", client->enabled_extensions[i]);
-                        g_hash_table_remove (user_verifier_extensions,
-                                             client->enabled_extensions[i]);
-                }
+    client = GDM_CLIENT (g_async_result_get_source_object (G_ASYNC_RESULT (data->task)));
+
+    user_verifier_extensions = g_object_get_qdata (G_OBJECT (data->user_verifier),
+                                                   gdm_client_user_verifier_extensions_quark ());
+    choice_list = gdm_user_verifier_choice_list_proxy_new_finish (result, &error);
+
+    if (choice_list == NULL) {
+        g_debug ("Couldn't create UserVerifier ChoiceList proxy: %s", error->message);
+        g_hash_table_remove (user_verifier_extensions, gdm_user_verifier_choice_list_interface_info ()->name);
+    } else {
+        g_hash_table_replace (user_verifier_extensions, gdm_user_verifier_choice_list_interface_info ()->name, choice_list);
+    }
+
+    maybe_complete_user_verifier_proxy_operation (client, data);
+}
+
+static void
+on_user_verifier_custom_json_proxy_created (GObject          *source,
+                                            GAsyncResult     *result,
+                                            UserVerifierData *data)
+{
+    GHashTable *user_verifier_extensions;
+    g_autoptr (GdmClient) client = NULL;
+    GdmUserVerifierCustomJSON *custom_json;
+    g_autoptr (GError) error = NULL;
+
+    client = GDM_CLIENT (g_async_result_get_source_object (G_ASYNC_RESULT (data->task)));
+
+    user_verifier_extensions = g_object_get_qdata (G_OBJECT (data->user_verifier),
+                                                   gdm_client_user_verifier_extensions_quark ());
+    custom_json = gdm_user_verifier_custom_json_proxy_new_finish (result, &error);
+
+    if (custom_json == NULL) {
+        g_warning ("Couldn't create UserVerifier CustomJSON proxy: %s", error->message);
+        g_hash_table_remove (user_verifier_extensions,
+                             gdm_user_verifier_custom_json_interface_info ()->name);
+    } else {
+        g_hash_table_replace (user_verifier_extensions,
+                              gdm_user_verifier_custom_json_interface_info ()->name,
+                              custom_json);
+    }
+
+    maybe_complete_user_verifier_proxy_operation (client, data);
+}
+
+static void
+on_user_verifier_extensions_enabled (GdmUserVerifier  *user_verifier,
+                                     GAsyncResult     *result,
+                                     UserVerifierData *data)
+{
+    g_autoptr (GdmClient) client = NULL;
+    GHashTable *user_verifier_extensions;
+    GCancellable *cancellable;
+    GDBusConnection *connection;
+    g_autoptr (GError) error = NULL;
+    size_t i;
+
+    client = GDM_CLIENT (g_async_result_get_source_object (G_ASYNC_RESULT (data->task)));
+    cancellable = g_task_get_cancellable (data->task);
+    user_verifier_extensions = g_object_get_qdata (G_OBJECT (user_verifier),
+                                                   gdm_client_user_verifier_extensions_quark ());
+
+    gdm_user_verifier_call_enable_extensions_finish (user_verifier, result, &error);
+
+    if (error != NULL) {
+        g_debug ("Couldn't enable user verifier extensions: %s",
+                 error->message);
+        complete_user_verifier_proxy_operation (client, data);
+        return;
+    }
+
+    connection = g_dbus_proxy_get_connection (G_DBUS_PROXY (user_verifier));
+
+    for (i = 0; client->enabled_extensions[i] != NULL; i++) {
+        g_debug ("Enabled extensions[%lu] = %s", i, client->enabled_extensions[i]);
+        g_hash_table_insert (user_verifier_extensions, client->enabled_extensions[i], NULL);
+
+        if (g_str_equal (client->enabled_extensions[i],
+                         gdm_user_verifier_choice_list_interface_info ()->name)) {
+            g_hash_table_insert (user_verifier_extensions, client->enabled_extensions[i], NULL);
+            gdm_user_verifier_choice_list_proxy_new (connection,
+                                                     G_DBUS_PROXY_FLAGS_NONE,
+                                                     NULL,
+                                                     SESSION_DBUS_PATH,
+                                                     cancellable,
+                                                     (GAsyncReadyCallback)
+                                                     on_user_verifier_choice_list_proxy_created,
+                                                     data);
+        } else if (g_str_equal (client->enabled_extensions[i],
+                                gdm_user_verifier_custom_json_interface_info ()->name)) {
+            g_hash_table_insert (user_verifier_extensions, client->enabled_extensions[i], NULL);
+            gdm_user_verifier_custom_json_proxy_new (connection,
+                                                     G_DBUS_PROXY_FLAGS_NONE,
+                                                     NULL,
+                                                     SESSION_DBUS_PATH,
+                                                     cancellable,
+                                                     (GAsyncReadyCallback)
+                                                     on_user_verifier_custom_json_proxy_created,
+                                                     data);
+        } else {
+            g_debug ("User verifier extension %s is unsupported", client->enabled_extensions[i]);
+            g_hash_table_remove (user_verifier_extensions,
+                                 client->enabled_extensions[i]);
         }
+    }
 
-        if (g_hash_table_size (user_verifier_extensions) == 0) {
-                g_debug ("No supported user verifier extensions");
-                complete_user_verifier_proxy_operation (client, data);
-        }
+    if (g_hash_table_size (user_verifier_extensions) == 0) {
+        g_debug ("No supported user verifier extensions");
+        complete_user_verifier_proxy_operation (client, data);
+    }
 
 }
 
 static void
 free_interface_skeleton (GDBusInterfaceSkeleton *interface)
 {
-        if (interface == NULL)
-                return;
+    if (interface == NULL) {
+        return;
+    }
 
-        g_object_unref (interface);
+    g_object_unref (interface);
 }
 
 static void
-on_user_verifier_proxy_created (GObject            *source,
-                                GAsyncResult       *result,
-                                gpointer            user_data)
+on_user_verifier_proxy_created (GObject      *source,
+                                GAsyncResult *result,
+                                gpointer      user_data)
 {
-        g_autoptr(GdmClient)       self = NULL;
-        GHashTable         *user_verifier_extensions;
-        GCancellable    *cancellable = NULL;
-        g_autoptr(GdmUserVerifier) user_verifier = NULL;
-        g_autoptr(GTask)           task = user_data;
-        g_autoptr(GError)          error = NULL;
+    g_autoptr (GdmClient) self = NULL;
+    GHashTable *user_verifier_extensions;
+    GCancellable *cancellable = NULL;
+    g_autoptr (GdmUserVerifier) user_verifier = NULL;
+    g_autoptr (GTask) task = user_data;
+    g_autoptr (GError) error = NULL;
 
-        user_verifier = gdm_user_verifier_proxy_new_finish (result, &error);
-        if (user_verifier == NULL) {
-                g_task_return_error (task, g_steal_pointer (&error));
-                return;
-        }
+    user_verifier = gdm_user_verifier_proxy_new_finish (result, &error);
+    if (user_verifier == NULL) {
+        g_task_return_error (task, g_steal_pointer (&error));
+        return;
+    }
 
-        g_debug ("UserVerifier %p created", user_verifier);
+    g_debug ("UserVerifier %p created", user_verifier);
 
-        self = GDM_CLIENT (g_async_result_get_source_object (G_ASYNC_RESULT (task)));
-        if (self->enabled_extensions == NULL) {
-                g_debug ("no enabled extensions");
-                g_task_return_pointer (task,
-                                       g_steal_pointer (&user_verifier),
-                                       (GDestroyNotify) g_object_unref);
-                return;
-        }
+    self = GDM_CLIENT (g_async_result_get_source_object (G_ASYNC_RESULT (task)));
+    if (self->enabled_extensions == NULL) {
+        g_debug ("no enabled extensions");
+        g_task_return_pointer (task,
+                               g_steal_pointer (&user_verifier),
+                               (GDestroyNotify) g_object_unref);
+        return;
+    }
 
-        user_verifier_extensions = g_hash_table_new_full (g_str_hash,
-                                                          g_str_equal,
-                                                          NULL,
-                                                          (GDestroyNotify)
-                                                          free_interface_skeleton);
-        g_object_set_qdata_full (G_OBJECT (user_verifier),
-                                 gdm_client_user_verifier_extensions_quark (),
-                                 user_verifier_extensions,
-                                 (GDestroyNotify) g_hash_table_unref);
-        cancellable = g_task_get_cancellable (task);
-        gdm_user_verifier_call_enable_extensions (user_verifier,
-                                                  (const char * const *)
-                                                  self->enabled_extensions,
-                                                  cancellable,
-                                                  (GAsyncReadyCallback)
-                                                  on_user_verifier_extensions_enabled,
-                                                  user_verifier_data_new (task, user_verifier));
+    user_verifier_extensions = g_hash_table_new_full (g_str_hash,
+                                                      g_str_equal,
+                                                      NULL,
+                                                      (GDestroyNotify)
+                                                      free_interface_skeleton);
+    g_object_set_qdata_full (G_OBJECT (user_verifier),
+                             gdm_client_user_verifier_extensions_quark (),
+                             user_verifier_extensions,
+                             (GDestroyNotify) g_hash_table_unref);
+    cancellable = g_task_get_cancellable (task);
+    gdm_user_verifier_call_enable_extensions (user_verifier,
+                                              (const char * const *)
+                                              self->enabled_extensions,
+                                              cancellable,
+                                              (GAsyncReadyCallback)
+                                              on_user_verifier_extensions_enabled,
+                                              user_verifier_data_new (task, user_verifier));
 }
 
 static void
-on_reauthentication_channel_connected (GObject            *source_object,
-                                       GAsyncResult       *result,
-                                       gpointer            user_data)
+on_reauthentication_channel_connected (GObject      *source_object,
+                                       GAsyncResult *result,
+                                       gpointer      user_data)
 {
-        GCancellable *cancellable;
-        g_autoptr(GTask)           task = user_data;
-        g_autoptr(GDBusConnection) connection = NULL;
-        g_autoptr(GError)          error = NULL;
+    GCancellable *cancellable;
+    g_autoptr (GTask) task = user_data;
+    g_autoptr (GDBusConnection) connection = NULL;
+    g_autoptr (GError) error = NULL;
 
-        connection = g_dbus_connection_new_for_address_finish (result, &error);
-        if (!connection) {
-                g_task_return_error (task, g_steal_pointer (&error));
-                return;
-        }
+    connection = g_dbus_connection_new_for_address_finish (result, &error);
+    if (!connection) {
+        g_task_return_error (task, g_steal_pointer (&error));
+        return;
+    }
 
-        cancellable = g_task_get_cancellable (task);
-        gdm_user_verifier_proxy_new (connection,
-                                     G_DBUS_PROXY_FLAGS_NONE,
-                                     NULL,
-                                     SESSION_DBUS_PATH,
-                                     cancellable,
-                                     on_user_verifier_proxy_created,
-                                     g_steal_pointer (&task));
+    cancellable = g_task_get_cancellable (task);
+    gdm_user_verifier_proxy_new (connection,
+                                 G_DBUS_PROXY_FLAGS_NONE,
+                                 NULL,
+                                 SESSION_DBUS_PATH,
+                                 cancellable,
+                                 on_user_verifier_proxy_created,
+                                 g_steal_pointer (&task));
 }
 
 static void
-on_reauthentication_channel_opened (GdmManager         *manager,
-                                    GAsyncResult       *result,
-                                    gpointer            user_data)
+on_reauthentication_channel_opened (GdmManager   *manager,
+                                    GAsyncResult *result,
+                                    gpointer      user_data)
 {
-        GCancellable *cancellable;
-        g_autoptr(GTask)  task = user_data;
-        g_autoptr(GError) error = NULL;
-        g_autofree char  *address = NULL;
+    GCancellable *cancellable;
+    g_autoptr (GTask) task = user_data;
+    g_autoptr (GError) error = NULL;
+    g_autofree char *address = NULL;
 
-        if (!gdm_manager_call_open_reauthentication_channel_finish (manager,
-                                                                    &address,
-                                                                    result,
-                                                                    &error)) {
-                g_task_return_error (task, g_steal_pointer (&error));
-                return;
-        }
+    if (!gdm_manager_call_open_reauthentication_channel_finish (manager,
+                                                                &address,
+                                                                result,
+                                                                &error)) {
+        g_task_return_error (task, g_steal_pointer (&error));
+        return;
+    }
 
-        cancellable = g_task_get_cancellable (task);
-        g_dbus_connection_new_for_address (address,
-                                           G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT,
-                                           NULL,
-                                           cancellable,
-                                           on_reauthentication_channel_connected,
-                                           g_steal_pointer (&task));
+    cancellable = g_task_get_cancellable (task);
+    g_dbus_connection_new_for_address (address,
+                                       G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT,
+                                       NULL,
+                                       cancellable,
+                                       on_reauthentication_channel_connected,
+                                       g_steal_pointer (&task));
 }
 
 static void
-on_got_manager_for_reauthentication (GdmClient           *client,
-                                     GAsyncResult        *result,
-                                     gpointer             user_data)
+on_got_manager_for_reauthentication (GdmClient    *client,
+                                     GAsyncResult *result,
+                                     gpointer      user_data)
 {
-        GCancellable *cancellable;
-        const char   *username;
-        g_autoptr(GTask)      task = user_data;
-        g_autoptr(GdmManager) manager = NULL;
-        g_autoptr(GError)     error = NULL;
+    GCancellable *cancellable;
+    const char *username;
+    g_autoptr (GTask) task = user_data;
+    g_autoptr (GdmManager) manager = NULL;
+    g_autoptr (GError) error = NULL;
 
-        manager = g_task_propagate_pointer (G_TASK (result), &error);
-        if (manager == NULL) {
-                g_task_return_error (task, g_steal_pointer (&error));
-                return;
-        }
+    manager = g_task_propagate_pointer (G_TASK (result), &error);
+    if (manager == NULL) {
+        g_task_return_error (task, g_steal_pointer (&error));
+        return;
+    }
 
-        cancellable = g_task_get_cancellable (task);
-        username = g_object_get_data (G_OBJECT (task), "username");
-        gdm_manager_call_open_reauthentication_channel (manager,
-                                                        username,
-                                                        cancellable,
-                                                        (GAsyncReadyCallback)
-                                                        on_reauthentication_channel_opened,
-                                                        g_steal_pointer (&task));
+    cancellable = g_task_get_cancellable (task);
+    username = g_object_get_data (G_OBJECT (task), "username");
+    gdm_manager_call_open_reauthentication_channel (manager,
+                                                    username,
+                                                    cancellable,
+                                                    (GAsyncReadyCallback)
+                                                    on_reauthentication_channel_opened,
+                                                    g_steal_pointer (&task));
 }
 
 static GDBusConnection *
-gdm_client_get_connection_sync (GdmClient      *client,
-                                GCancellable   *cancellable,
-                                GError        **error)
+gdm_client_get_connection_sync (GdmClient     *client,
+                                GCancellable  *cancellable,
+                                GError       **error)
 {
-        g_autoptr(GdmManager) manager = NULL;
-        g_autofree char *address = NULL;
-        GDBusConnection *connection;
-        gboolean ret;
+    g_autoptr (GdmManager) manager = NULL;
+    g_autofree char *address = NULL;
+    GDBusConnection *connection;
+    gboolean ret;
 
-        g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
+    g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
 
-        connection = gdm_client_get_open_connection (client);
+    connection = gdm_client_get_open_connection (client);
 
-        if (connection != NULL) {
-                return g_object_ref (connection);
-        }
+    if (connection != NULL) {
+        return g_object_ref (connection);
+    }
 
-        manager = gdm_manager_proxy_new_for_bus_sync (G_BUS_TYPE_SYSTEM,
-                                                      G_DBUS_PROXY_FLAGS_NONE,
-                                                      "org.gnome.DisplayManager",
-                                                      "/org/gnome/DisplayManager/Manager",
-                                                      cancellable,
-                                                      error);
-
-        if (manager == NULL) {
-                return NULL;
-        }
-
-        ret = gdm_manager_call_open_session_sync (manager,
-                                                  &address,
+    manager = gdm_manager_proxy_new_for_bus_sync (G_BUS_TYPE_SYSTEM,
+                                                  G_DBUS_PROXY_FLAGS_NONE,
+                                                  "org.gnome.DisplayManager",
+                                                  "/org/gnome/DisplayManager/Manager",
                                                   cancellable,
                                                   error);
 
-        if (!ret) {
-                return NULL;
-        }
+    if (manager == NULL) {
+        return NULL;
+    }
 
-        g_debug ("GdmClient: connecting to address: %s", address);
+    ret = gdm_manager_call_open_session_sync (manager,
+                                              &address,
+                                              cancellable,
+                                              error);
 
-        connection = g_dbus_connection_new_for_address_sync (address,
-                                                             G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT,
-                                                             NULL,
-                                                             cancellable,
-                                                             error);
+    if (!ret) {
+        return NULL;
+    }
 
-        return connection;
+    g_debug ("GdmClient: connecting to address: %s", address);
+
+    connection = g_dbus_connection_new_for_address_sync (address,
+                                                         G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT,
+                                                         NULL,
+                                                         cancellable,
+                                                         error);
+
+    return connection;
 }
 
 static GDBusConnection *
-gdm_client_get_connection_finish (GdmClient      *client,
-                                  GAsyncResult   *result,
-                                  GError        **error)
+gdm_client_get_connection_finish (GdmClient     *client,
+                                  GAsyncResult  *result,
+                                  GError       **error)
 {
-        GDBusConnection *connection;
+    GDBusConnection *connection;
 
-        g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
+    g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
 
-        connection = g_task_propagate_pointer (G_TASK (result), error);
-        if (connection == NULL) {
-                return NULL;
-        }
+    connection = g_task_propagate_pointer (G_TASK (result), error);
+    if (connection == NULL) {
+        return NULL;
+    }
 
-        return connection;
+    return connection;
 }
 
 static void
 gdm_client_get_connection (GdmClient           *client,
-                            GCancellable        *cancellable,
-                            GAsyncReadyCallback  callback,
-                            gpointer             user_data)
+                           GCancellable        *cancellable,
+                           GAsyncReadyCallback  callback,
+                           gpointer             user_data)
 {
-        g_autoptr(GTask) task = NULL;
-        g_autoptr(GError) error = NULL;
-        GDBusConnection *connection;
+    g_autoptr (GTask) task = NULL;
+    g_autoptr (GError) error = NULL;
+    GDBusConnection *connection;
 
-        g_return_if_fail (GDM_IS_CLIENT (client));
+    g_return_if_fail (GDM_IS_CLIENT (client));
 
-        task = g_task_new (G_OBJECT (client),
-                           cancellable,
-                           callback,
-                           user_data);
+    task = g_task_new (G_OBJECT (client),
+                       cancellable,
+                       callback,
+                       user_data);
 
-        connection = gdm_client_get_connection_sync (client,
-                                                     cancellable,
-                                                     &error);
-        if (connection != NULL) {
-                g_task_return_pointer (task,
-                                       g_object_ref (connection),
-                                       (GDestroyNotify) g_object_unref);
-        } else {
-                g_task_return_error (task, g_steal_pointer (&error));
-        }
+    connection = gdm_client_get_connection_sync (client,
+                                                 cancellable,
+                                                 &error);
+    if (connection != NULL) {
+        g_task_return_pointer (task,
+                               g_object_ref (connection),
+                               (GDestroyNotify) g_object_unref);
+    } else {
+        g_task_return_error (task, g_steal_pointer (&error));
+    }
 }
 
 static void
 _untrack_proxy (GDBusProxy **proxy)
 {
-        GDBusConnection *connection;
+    GDBusConnection *connection;
 
-        if (*proxy == NULL)
-                return;
+    if (*proxy == NULL) {
+        return;
+    }
 
-        connection = g_dbus_proxy_get_connection (*proxy);
-        g_signal_handlers_disconnect_by_func (connection,
-                                              G_CALLBACK (_untrack_proxy),
-                                              proxy);
+    connection = g_dbus_proxy_get_connection (*proxy);
+    g_signal_handlers_disconnect_by_func (connection,
+                                          G_CALLBACK (_untrack_proxy),
+                                          proxy);
 
-        g_clear_object (proxy);
+    g_clear_object (proxy);
 }
 
 #define untrack_proxy(proxy) \
@@ -586,20 +591,21 @@ static void
 _track_proxy (GDBusProxy **proxy,
               GDBusProxy  *new_proxy)
 {
-        GDBusConnection *connection;
+    GDBusConnection *connection;
 
-        untrack_proxy (proxy);
+    untrack_proxy (proxy);
 
-        if (new_proxy == NULL)
-                return;
+    if (new_proxy == NULL) {
+        return;
+    }
 
-        g_set_object (proxy, new_proxy);
+    g_set_object (proxy, new_proxy);
 
-        connection = g_dbus_proxy_get_connection (*proxy);
-        g_signal_connect_swapped (connection,
-                                  "closed",
-                                  G_CALLBACK (_untrack_proxy),
-                                  proxy);
+    connection = g_dbus_proxy_get_connection (*proxy);
+    g_signal_connect_swapped (connection,
+                              "closed",
+                              G_CALLBACK (_untrack_proxy),
+                              proxy);
 }
 
 #define track_proxy(proxy, new_proxy) \
@@ -629,60 +635,61 @@ gdm_client_open_reauthentication_channel_sync (GdmClient     *client,
                                                GCancellable  *cancellable,
                                                GError       **error)
 {
-        g_autoptr(GDBusConnection) connection = NULL;
-        g_autoptr(GdmManager)      manager = NULL;
-        g_autofree char *address = NULL;
-        g_autoptr(GdmUserVerifier) user_verifier = NULL;
-        gboolean         ret;
+    g_autoptr (GDBusConnection) connection = NULL;
+    g_autoptr (GdmManager) manager = NULL;
+    g_autofree char *address = NULL;
+    g_autoptr (GdmUserVerifier) user_verifier = NULL;
+    gboolean ret;
 
-        g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
+    g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
 
-        manager = gdm_manager_proxy_new_for_bus_sync (G_BUS_TYPE_SYSTEM,
+    manager = gdm_manager_proxy_new_for_bus_sync (G_BUS_TYPE_SYSTEM,
+                                                  G_DBUS_PROXY_FLAGS_NONE,
+                                                  "org.gnome.DisplayManager",
+                                                  "/org/gnome/DisplayManager/Manager",
+                                                  cancellable,
+                                                  error);
+
+    if (manager == NULL) {
+        return NULL;
+    }
+
+    ret = gdm_manager_call_open_reauthentication_channel_sync (manager,
+                                                               username,
+                                                               &address,
+                                                               cancellable,
+                                                               error);
+
+    if (!ret) {
+        return NULL;
+    }
+
+    g_debug ("GdmClient: connecting to address: %s", address);
+
+    connection = g_dbus_connection_new_for_address_sync (address,
+                                                         G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT,
+                                                         NULL,
+                                                         cancellable,
+                                                         error);
+
+    if (connection == NULL) {
+        return NULL;
+    }
+
+    user_verifier = gdm_user_verifier_proxy_new_sync (connection,
                                                       G_DBUS_PROXY_FLAGS_NONE,
-                                                      "org.gnome.DisplayManager",
-                                                      "/org/gnome/DisplayManager/Manager",
+                                                      NULL,
+                                                      SESSION_DBUS_PATH,
                                                       cancellable,
                                                       error);
 
-        if (manager == NULL) {
-                return NULL;
-        }
+    track_proxy (&client->user_verifier_for_reauth, user_verifier);
 
-        ret = gdm_manager_call_open_reauthentication_channel_sync (manager,
-                                                                   username,
-                                                                   &address,
-                                                                   cancellable,
-                                                                   error);
+    if (user_verifier == NULL) {
+        return NULL;
+    }
 
-        if (!ret) {
-                return NULL;
-        }
-
-        g_debug ("GdmClient: connecting to address: %s", address);
-
-        connection = g_dbus_connection_new_for_address_sync (address,
-                                                             G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT,
-                                                             NULL,
-                                                             cancellable,
-                                                             error);
-
-        if (connection == NULL) {
-                return NULL;
-        }
-
-        user_verifier = gdm_user_verifier_proxy_new_sync (connection,
-                                                          G_DBUS_PROXY_FLAGS_NONE,
-                                                          NULL,
-                                                          SESSION_DBUS_PATH,
-                                                          cancellable,
-                                                          error);
-
-        track_proxy (&client->user_verifier_for_reauth, user_verifier);
-
-        if (user_verifier == NULL)
-                return NULL;
-
-        return g_object_ref (client->user_verifier_for_reauth);
+    return g_object_ref (client->user_verifier_for_reauth);
 }
 
 /**
@@ -703,26 +710,26 @@ gdm_client_open_reauthentication_channel (GdmClient           *client,
                                           GAsyncReadyCallback  callback,
                                           gpointer             user_data)
 {
-        GTask *task;
+    GTask *task;
 
-        g_return_if_fail (GDM_IS_CLIENT (client));
+    g_return_if_fail (GDM_IS_CLIENT (client));
 
-        task = g_task_new (G_OBJECT (client),
-                           cancellable,
-                           callback,
-                           user_data);
+    task = g_task_new (G_OBJECT (client),
+                       cancellable,
+                       callback,
+                       user_data);
 
-        g_object_set_data_full (G_OBJECT (task),
-                                "username",
-                                g_strdup (username),
-                                (GDestroyNotify)
-                                g_free);
+    g_object_set_data_full (G_OBJECT (task),
+                            "username",
+                            g_strdup (username),
+                            (GDestroyNotify)
+                            g_free);
 
-        get_manager (client,
-                     cancellable,
-                     (GAsyncReadyCallback)
-                     on_got_manager_for_reauthentication,
-                     task);
+    get_manager (client,
+                 cancellable,
+                 (GAsyncReadyCallback)
+                 on_got_manager_for_reauthentication,
+                 task);
 }
 
 /**
@@ -737,22 +744,23 @@ gdm_client_open_reauthentication_channel (GdmClient           *client,
  * Returns: (transfer full):  a #GdmUserVerifier
  */
 GdmUserVerifier *
-gdm_client_open_reauthentication_channel_finish (GdmClient       *client,
-                                                 GAsyncResult    *result,
-                                                 GError         **error)
+gdm_client_open_reauthentication_channel_finish (GdmClient     *client,
+                                                 GAsyncResult  *result,
+                                                 GError       **error)
 {
-        g_autoptr(GdmUserVerifier) user_verifier = NULL;
+    g_autoptr (GdmUserVerifier) user_verifier = NULL;
 
-        g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
+    g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
 
-        user_verifier = g_task_propagate_pointer (G_TASK (result), error);
+    user_verifier = g_task_propagate_pointer (G_TASK (result), error);
 
-        track_proxy (&client->user_verifier_for_reauth, user_verifier);
+    track_proxy (&client->user_verifier_for_reauth, user_verifier);
 
-        if (user_verifier == NULL)
-                return NULL;
+    if (user_verifier == NULL) {
+        return NULL;
+    }
 
-        return g_object_ref (client->user_verifier_for_reauth);
+    return g_object_ref (client->user_verifier_for_reauth);
 }
 
 /**
@@ -771,112 +779,117 @@ gdm_client_get_user_verifier_sync (GdmClient     *client,
                                    GCancellable  *cancellable,
                                    GError       **error)
 {
-        g_autoptr(GDBusConnection) connection = NULL;
-        g_autoptr(GdmUserVerifier) user_verifier = NULL;
-        GHashTable *user_verifier_extensions;
-        gboolean res;
-        size_t i;
+    g_autoptr (GDBusConnection) connection = NULL;
+    g_autoptr (GdmUserVerifier) user_verifier = NULL;
+    GHashTable *user_verifier_extensions;
+    gboolean res;
+    size_t i;
 
-        if (client->user_verifier != NULL)
-                return g_object_ref (client->user_verifier);
-
-        connection = gdm_client_get_connection_sync (client, cancellable, error);
-
-        if (connection == NULL)
-                return NULL;
-
-        user_verifier = gdm_user_verifier_proxy_new_sync (connection,
-                                                          G_DBUS_PROXY_FLAGS_NONE,
-                                                          NULL,
-                                                          SESSION_DBUS_PATH,
-                                                          cancellable,
-                                                          error);
-
-        track_proxy (&client->user_verifier, user_verifier);
-
-        if (user_verifier == NULL)
-                return NULL;
-
-        if (client->enabled_extensions == NULL)
-                return g_object_ref (client->user_verifier);
-
-        user_verifier_extensions = g_hash_table_new_full (g_str_hash,
-                                                          g_str_equal,
-                                                          NULL,
-                                                          (GDestroyNotify)
-                                                          free_interface_skeleton);
-        g_object_set_qdata_full (G_OBJECT (client->user_verifier),
-                                 gdm_client_user_verifier_extensions_quark (),
-                                 user_verifier_extensions,
-                                 (GDestroyNotify) g_hash_table_unref);
-
-        res = gdm_user_verifier_call_enable_extensions_sync (client->user_verifier,
-                                                             (const char * const *)
-                                                             client->enabled_extensions,
-                                                             cancellable,
-                                                             NULL);
-        if (!res)
-                return g_object_ref (client->user_verifier);
-
-        for (i = 0; client->enabled_extensions[i] != NULL; i++) {
-                if (g_str_equal (client->enabled_extensions[i],
-                                 gdm_user_verifier_choice_list_interface_info ()->name)) {
-                        GdmUserVerifierChoiceList *choice_list_interface;
-                        choice_list_interface = gdm_user_verifier_choice_list_proxy_new_sync (connection,
-                                                                                              G_DBUS_PROXY_FLAGS_NONE,
-                                                                                              NULL,
-                                                                                              SESSION_DBUS_PATH,
-                                                                                              cancellable,
-                                                                                              NULL);
-                        if (choice_list_interface != NULL) {
-                                g_hash_table_insert (user_verifier_extensions,
-                                                     client->enabled_extensions[i],
-                                                     choice_list_interface);
-                        }
-                } else if (g_str_equal (client->enabled_extensions[i],
-                                        gdm_user_verifier_custom_json_interface_info ()->name)) {
-                        GdmUserVerifierCustomJSON *custom_json_interface;
-                        custom_json_interface = gdm_user_verifier_custom_json_proxy_new_sync (connection,
-                                                                                              G_DBUS_PROXY_FLAGS_NONE,
-                                                                                              NULL,
-                                                                                              SESSION_DBUS_PATH,
-                                                                                              cancellable,
-                                                                                              NULL);
-                        if (custom_json_interface != NULL) {
-                                g_hash_table_insert (user_verifier_extensions,
-                                                     client->enabled_extensions[i],
-                                                     custom_json_interface);
-                        }
-                }
-        }
-
+    if (client->user_verifier != NULL) {
         return g_object_ref (client->user_verifier);
+    }
+
+    connection = gdm_client_get_connection_sync (client, cancellable, error);
+
+    if (connection == NULL) {
+        return NULL;
+    }
+
+    user_verifier = gdm_user_verifier_proxy_new_sync (connection,
+                                                      G_DBUS_PROXY_FLAGS_NONE,
+                                                      NULL,
+                                                      SESSION_DBUS_PATH,
+                                                      cancellable,
+                                                      error);
+
+    track_proxy (&client->user_verifier, user_verifier);
+
+    if (user_verifier == NULL) {
+        return NULL;
+    }
+
+    if (client->enabled_extensions == NULL) {
+        return g_object_ref (client->user_verifier);
+    }
+
+    user_verifier_extensions = g_hash_table_new_full (g_str_hash,
+                                                      g_str_equal,
+                                                      NULL,
+                                                      (GDestroyNotify)
+                                                      free_interface_skeleton);
+    g_object_set_qdata_full (G_OBJECT (client->user_verifier),
+                             gdm_client_user_verifier_extensions_quark (),
+                             user_verifier_extensions,
+                             (GDestroyNotify) g_hash_table_unref);
+
+    res = gdm_user_verifier_call_enable_extensions_sync (client->user_verifier,
+                                                         (const char * const *)
+                                                         client->enabled_extensions,
+                                                         cancellable,
+                                                         NULL);
+    if (!res) {
+        return g_object_ref (client->user_verifier);
+    }
+
+    for (i = 0; client->enabled_extensions[i] != NULL; i++) {
+        if (g_str_equal (client->enabled_extensions[i],
+                         gdm_user_verifier_choice_list_interface_info ()->name)) {
+            GdmUserVerifierChoiceList *choice_list_interface;
+            choice_list_interface = gdm_user_verifier_choice_list_proxy_new_sync (connection,
+                                                                                  G_DBUS_PROXY_FLAGS_NONE,
+                                                                                  NULL,
+                                                                                  SESSION_DBUS_PATH,
+                                                                                  cancellable,
+                                                                                  NULL);
+            if (choice_list_interface != NULL) {
+                g_hash_table_insert (user_verifier_extensions,
+                                     client->enabled_extensions[i],
+                                     choice_list_interface);
+            }
+        } else if (g_str_equal (client->enabled_extensions[i],
+                                gdm_user_verifier_custom_json_interface_info ()->name)) {
+            GdmUserVerifierCustomJSON *custom_json_interface;
+            custom_json_interface = gdm_user_verifier_custom_json_proxy_new_sync (connection,
+                                                                                  G_DBUS_PROXY_FLAGS_NONE,
+                                                                                  NULL,
+                                                                                  SESSION_DBUS_PATH,
+                                                                                  cancellable,
+                                                                                  NULL);
+            if (custom_json_interface != NULL) {
+                g_hash_table_insert (user_verifier_extensions,
+                                     client->enabled_extensions[i],
+                                     custom_json_interface);
+            }
+        }
+    }
+
+    return g_object_ref (client->user_verifier);
 }
 
 static void
-on_connection_for_user_verifier (GdmClient          *client,
-                                 GAsyncResult       *result,
-                                 gpointer            user_data)
+on_connection_for_user_verifier (GdmClient    *client,
+                                 GAsyncResult *result,
+                                 gpointer      user_data)
 {
-        GCancellable *cancellable;
-        g_autoptr(GTask)           task = user_data;
-        g_autoptr(GDBusConnection) connection = NULL;
-        g_autoptr(GError)          error = NULL;
+    GCancellable *cancellable;
+    g_autoptr (GTask) task = user_data;
+    g_autoptr (GDBusConnection) connection = NULL;
+    g_autoptr (GError) error = NULL;
 
-        connection = gdm_client_get_connection_finish (client, result, &error);
-        if (connection == NULL) {
-                g_task_return_error (task, g_steal_pointer (&error));
-                return;
-        }
+    connection = gdm_client_get_connection_finish (client, result, &error);
+    if (connection == NULL) {
+        g_task_return_error (task, g_steal_pointer (&error));
+        return;
+    }
 
-        cancellable = g_task_get_cancellable (task);
-        gdm_user_verifier_proxy_new (connection,
-                                     G_DBUS_PROXY_FLAGS_NONE,
-                                     NULL,
-                                     SESSION_DBUS_PATH,
-                                     cancellable,
-                                     on_user_verifier_proxy_created,
-                                     g_steal_pointer (&task));
+    cancellable = g_task_get_cancellable (task);
+    gdm_user_verifier_proxy_new (connection,
+                                 G_DBUS_PROXY_FLAGS_NONE,
+                                 NULL,
+                                 SESSION_DBUS_PATH,
+                                 cancellable,
+                                 on_user_verifier_proxy_created,
+                                 g_steal_pointer (&task));
 }
 
 /**
@@ -895,27 +908,27 @@ gdm_client_get_user_verifier (GdmClient           *client,
                               GAsyncReadyCallback  callback,
                               gpointer             user_data)
 {
-        g_autoptr(GTask) task = NULL;
+    g_autoptr (GTask) task = NULL;
 
-        g_return_if_fail (GDM_IS_CLIENT (client));
+    g_return_if_fail (GDM_IS_CLIENT (client));
 
-        task = g_task_new (G_OBJECT (client),
-                           cancellable,
-                           callback,
-                           user_data);
+    task = g_task_new (G_OBJECT (client),
+                       cancellable,
+                       callback,
+                       user_data);
 
-        if (client->user_verifier != NULL) {
-                g_task_return_pointer (task,
-                                       g_object_ref (client->user_verifier),
-                                       (GDestroyNotify) g_object_unref);
-                return;
-        }
+    if (client->user_verifier != NULL) {
+        g_task_return_pointer (task,
+                               g_object_ref (client->user_verifier),
+                               (GDestroyNotify) g_object_unref);
+        return;
+    }
 
-        gdm_client_get_connection (client,
-                                   cancellable,
-                                   (GAsyncReadyCallback)
-                                   on_connection_for_user_verifier,
-                                   g_steal_pointer (&task));
+    gdm_client_get_connection (client,
+                               cancellable,
+                               (GAsyncReadyCallback)
+                               on_connection_for_user_verifier,
+                               g_steal_pointer (&task));
 }
 
 /**
@@ -930,42 +943,44 @@ gdm_client_get_user_verifier (GdmClient           *client,
  * Returns: (transfer full): a #GdmUserVerifier
  */
 GdmUserVerifier *
-gdm_client_get_user_verifier_finish (GdmClient       *client,
-                                     GAsyncResult    *result,
-                                     GError         **error)
+gdm_client_get_user_verifier_finish (GdmClient     *client,
+                                     GAsyncResult  *result,
+                                     GError       **error)
 {
-        g_autoptr(GdmUserVerifier) user_verifier = NULL;
+    g_autoptr (GdmUserVerifier) user_verifier = NULL;
 
-        g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
+    g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
 
-        if (client->user_verifier != NULL)
-                return g_object_ref (client->user_verifier);
-
-        user_verifier = g_task_propagate_pointer (G_TASK (result), error);
-        if (user_verifier == NULL)
-                return NULL;
-
-        track_proxy (&client->user_verifier, user_verifier);
-
+    if (client->user_verifier != NULL) {
         return g_object_ref (client->user_verifier);
+    }
+
+    user_verifier = g_task_propagate_pointer (G_TASK (result), error);
+    if (user_verifier == NULL) {
+        return NULL;
+    }
+
+    track_proxy (&client->user_verifier, user_verifier);
+
+    return g_object_ref (client->user_verifier);
 }
 
 static GHashTable *
 get_user_verifier_extensions (GdmClient *client)
 {
-        GHashTable *user_verifier_extensions = NULL;
+    GHashTable *user_verifier_extensions = NULL;
 
-        if (client->user_verifier_for_reauth != NULL) {
-                user_verifier_extensions = g_object_get_qdata (G_OBJECT (client->user_verifier_for_reauth),
-                                                               gdm_client_user_verifier_extensions_quark ());
-        }
+    if (client->user_verifier_for_reauth != NULL) {
+        user_verifier_extensions = g_object_get_qdata (G_OBJECT (client->user_verifier_for_reauth),
+                                                       gdm_client_user_verifier_extensions_quark ());
+    }
 
-        if (user_verifier_extensions == NULL && client->user_verifier != NULL) {
-                user_verifier_extensions = g_object_get_qdata (G_OBJECT (client->user_verifier),
-                                                               gdm_client_user_verifier_extensions_quark ());
-        }
+    if (user_verifier_extensions == NULL && client->user_verifier != NULL) {
+        user_verifier_extensions = g_object_get_qdata (G_OBJECT (client->user_verifier),
+                                                       gdm_client_user_verifier_extensions_quark ());
+    }
 
-        return user_verifier_extensions;
+    return user_verifier_extensions;
 }
 
 /**
@@ -981,20 +996,20 @@ get_user_verifier_extensions (GdmClient *client)
 GdmUserVerifierChoiceList *
 gdm_client_get_user_verifier_choice_list (GdmClient *client)
 {
-        GHashTable *user_verifier_extensions = get_user_verifier_extensions (client);
+    GHashTable *user_verifier_extensions = get_user_verifier_extensions (client);
 
-        if (client->user_verifier_for_reauth != NULL) {
-                user_verifier_extensions = g_object_get_qdata (G_OBJECT (client->user_verifier_for_reauth),
-                                                               gdm_client_user_verifier_extensions_quark ());
-        }
+    if (client->user_verifier_for_reauth != NULL) {
+        user_verifier_extensions = g_object_get_qdata (G_OBJECT (client->user_verifier_for_reauth),
+                                                       gdm_client_user_verifier_extensions_quark ());
+    }
 
-        if (user_verifier_extensions == NULL && client->user_verifier != NULL) {
-                user_verifier_extensions = g_object_get_qdata (G_OBJECT (client->user_verifier),
-                                                               gdm_client_user_verifier_extensions_quark ());
-        }
+    if (user_verifier_extensions == NULL && client->user_verifier != NULL) {
+        user_verifier_extensions = g_object_get_qdata (G_OBJECT (client->user_verifier),
+                                                       gdm_client_user_verifier_extensions_quark ());
+    }
 
-        return g_hash_table_lookup (user_verifier_extensions,
-                                    gdm_user_verifier_choice_list_interface_info ()->name);
+    return g_hash_table_lookup (user_verifier_extensions,
+                                gdm_user_verifier_choice_list_interface_info ()->name);
 }
 
 /**
@@ -1011,13 +1026,14 @@ gdm_client_get_user_verifier_choice_list (GdmClient *client)
 GdmUserVerifierCustomJSON *
 gdm_client_get_user_verifier_custom_json (GdmClient *client)
 {
-        GHashTable *user_verifier_extensions = get_user_verifier_extensions (client);
+    GHashTable *user_verifier_extensions = get_user_verifier_extensions (client);
 
-        if (user_verifier_extensions == NULL)
-                return NULL;
+    if (user_verifier_extensions == NULL) {
+        return NULL;
+    }
 
-        return g_hash_table_lookup (user_verifier_extensions,
-                                    gdm_user_verifier_custom_json_interface_info ()->name);
+    return g_hash_table_lookup (user_verifier_extensions,
+                                gdm_user_verifier_custom_json_interface_info ()->name);
 }
 
 static void
@@ -1030,63 +1046,63 @@ on_timed_login_details_got (GdmGreeter   *greeter,
 static void
 query_for_timed_login_requested_signal (GdmGreeter *greeter)
 {
-        /* This just makes sure a timed-login-requested signal gets fired
-         * off if appropriate.
-         */
-        gdm_greeter_call_get_timed_login_details (greeter,
-                                                  NULL,
-                                                  (GAsyncReadyCallback)
-                                                  on_timed_login_details_got,
-                                                  NULL);
+    /* This just makes sure a timed-login-requested signal gets fired
+     * off if appropriate.
+     */
+    gdm_greeter_call_get_timed_login_details (greeter,
+                                              NULL,
+                                              (GAsyncReadyCallback)
+                                              on_timed_login_details_got,
+                                              NULL);
 }
 
 static void
-on_greeter_proxy_created (GObject            *source,
-                          GAsyncResult       *result,
-                          gpointer            user_data)
+on_greeter_proxy_created (GObject      *source,
+                          GAsyncResult *result,
+                          gpointer      user_data)
 {
-        g_autoptr(GTask)  task = user_data;
-        g_autoptr(GError) error = NULL;
-        GdmGreeter   *greeter;
+    g_autoptr (GTask) task = user_data;
+    g_autoptr (GError) error = NULL;
+    GdmGreeter *greeter;
 
-        greeter = gdm_greeter_proxy_new_finish (result, &error);
-        if (greeter == NULL) {
-                g_task_return_error (task, g_steal_pointer (&error));
-                return;
-        }
+    greeter = gdm_greeter_proxy_new_finish (result, &error);
+    if (greeter == NULL) {
+        g_task_return_error (task, g_steal_pointer (&error));
+        return;
+    }
 
-        g_task_return_pointer (task,
-                               greeter,
-                               (GDestroyNotify) g_object_unref);
+    g_task_return_pointer (task,
+                           greeter,
+                           (GDestroyNotify) g_object_unref);
 
-        query_for_timed_login_requested_signal (greeter);
+    query_for_timed_login_requested_signal (greeter);
 }
 
 static void
-on_connection_for_greeter (GdmClient          *client,
-                           GAsyncResult       *result,
-                           gpointer            user_data)
+on_connection_for_greeter (GdmClient    *client,
+                           GAsyncResult *result,
+                           gpointer      user_data)
 {
-        GCancellable *cancellable;
-        g_autoptr(GTask)           task = user_data;
-        g_autoptr(GDBusConnection) connection = NULL;
-        g_autoptr(GError)          error = NULL;
+    GCancellable *cancellable;
+    g_autoptr (GTask) task = user_data;
+    g_autoptr (GDBusConnection) connection = NULL;
+    g_autoptr (GError) error = NULL;
 
-        connection = gdm_client_get_connection_finish (client, result, &error);
+    connection = gdm_client_get_connection_finish (client, result, &error);
 
-        if (connection == NULL) {
-                g_task_return_error (task, g_steal_pointer (&error));
-                return;
-        }
+    if (connection == NULL) {
+        g_task_return_error (task, g_steal_pointer (&error));
+        return;
+    }
 
-        cancellable = g_task_get_cancellable (task);
-        gdm_greeter_proxy_new (connection,
-                               G_DBUS_PROXY_FLAGS_NONE,
-                               NULL,
-                               SESSION_DBUS_PATH,
-                               cancellable,
-                               on_greeter_proxy_created,
-                               g_steal_pointer (&task));
+    cancellable = g_task_get_cancellable (task);
+    gdm_greeter_proxy_new (connection,
+                           G_DBUS_PROXY_FLAGS_NONE,
+                           NULL,
+                           SESSION_DBUS_PATH,
+                           cancellable,
+                           on_greeter_proxy_created,
+                           g_steal_pointer (&task));
 }
 
 /**
@@ -1105,27 +1121,27 @@ gdm_client_get_greeter (GdmClient           *client,
                         GAsyncReadyCallback  callback,
                         gpointer             user_data)
 {
-        g_autoptr(GTask) task = NULL;
+    g_autoptr (GTask) task = NULL;
 
-        g_return_if_fail (GDM_IS_CLIENT (client));
+    g_return_if_fail (GDM_IS_CLIENT (client));
 
-        task = g_task_new (G_OBJECT (client),
-                           cancellable,
-                           callback,
-                           user_data);
+    task = g_task_new (G_OBJECT (client),
+                       cancellable,
+                       callback,
+                       user_data);
 
-        if (client->greeter != NULL) {
-                g_task_return_pointer (task,
-                                       g_object_ref (client->greeter),
-                                       (GDestroyNotify) g_object_unref);
-                return;
-        }
+    if (client->greeter != NULL) {
+        g_task_return_pointer (task,
+                               g_object_ref (client->greeter),
+                               (GDestroyNotify) g_object_unref);
+        return;
+    }
 
-        gdm_client_get_connection (client,
-                                   cancellable,
-                                   (GAsyncReadyCallback)
-                                   on_connection_for_greeter,
-                                   g_steal_pointer (&task));
+    gdm_client_get_connection (client,
+                               cancellable,
+                               (GAsyncReadyCallback)
+                               on_connection_for_greeter,
+                               g_steal_pointer (&task));
 }
 
 /**
@@ -1140,24 +1156,26 @@ gdm_client_get_greeter (GdmClient           *client,
  * Returns: (transfer full): a #GdmGreeter
  */
 GdmGreeter *
-gdm_client_get_greeter_finish (GdmClient       *client,
-                               GAsyncResult    *result,
-                               GError         **error)
+gdm_client_get_greeter_finish (GdmClient     *client,
+                               GAsyncResult  *result,
+                               GError       **error)
 {
-        g_autoptr(GdmGreeter) greeter = NULL;
+    g_autoptr (GdmGreeter) greeter = NULL;
 
-        g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
+    g_return_val_if_fail (GDM_IS_CLIENT (client), NULL);
 
-        if (client->greeter != NULL)
-                return g_object_ref (client->greeter);
-
-        greeter = g_task_propagate_pointer (G_TASK (result), error);
-        if (greeter == NULL)
-                return NULL;
-
-        track_proxy (&client->greeter, greeter);
-
+    if (client->greeter != NULL) {
         return g_object_ref (client->greeter);
+    }
+
+    greeter = g_task_propagate_pointer (G_TASK (result), error);
+    if (greeter == NULL) {
+        return NULL;
+    }
+
+    track_proxy (&client->greeter, greeter);
+
+    return g_object_ref (client->greeter);
 }
 
 /**
@@ -1178,43 +1196,44 @@ gdm_client_get_greeter_sync (GdmClient     *client,
                              GCancellable  *cancellable,
                              GError       **error)
 {
-        g_autoptr(GDBusConnection) connection = NULL;
-        g_autoptr(GdmGreeter) greeter = NULL;
+    g_autoptr (GDBusConnection) connection = NULL;
+    g_autoptr (GdmGreeter) greeter = NULL;
 
-        if (client->greeter != NULL) {
-                return g_object_ref (client->greeter);
-        }
-
-        connection = gdm_client_get_connection_sync (client, cancellable, error);
-
-        if (connection == NULL) {
-                return NULL;
-        }
-
-        greeter = gdm_greeter_proxy_new_sync (connection,
-                                              G_DBUS_PROXY_FLAGS_NONE,
-                                              NULL,
-                                              SESSION_DBUS_PATH,
-                                              cancellable,
-                                              error);
-
-        track_proxy (&client->greeter, greeter);
-
-        if (greeter == NULL)
-                return NULL;
-
-        query_for_timed_login_requested_signal (greeter);
-
+    if (client->greeter != NULL) {
         return g_object_ref (client->greeter);
+    }
+
+    connection = gdm_client_get_connection_sync (client, cancellable, error);
+
+    if (connection == NULL) {
+        return NULL;
+    }
+
+    greeter = gdm_greeter_proxy_new_sync (connection,
+                                          G_DBUS_PROXY_FLAGS_NONE,
+                                          NULL,
+                                          SESSION_DBUS_PATH,
+                                          cancellable,
+                                          error);
+
+    track_proxy (&client->greeter, greeter);
+
+    if (greeter == NULL) {
+        return NULL;
+    }
+
+    query_for_timed_login_requested_signal (greeter);
+
+    return g_object_ref (client->greeter);
 }
 
 static void
 gdm_client_class_init (GdmClientClass *klass)
 {
-        GObjectClass   *object_class = G_OBJECT_CLASS (klass);
+    GObjectClass *object_class = G_OBJECT_CLASS (klass);
 
-        object_class->dispose = gdm_client_dispose;
-        object_class->finalize = gdm_client_finalize;
+    object_class->dispose = gdm_client_dispose;
+    object_class->finalize = gdm_client_finalize;
 }
 
 static void
@@ -1225,44 +1244,44 @@ gdm_client_init (GdmClient *client)
 static void
 gdm_client_dispose (GObject *object)
 {
-        GdmClient *client = GDM_CLIENT (object);
+    GdmClient *client = GDM_CLIENT (object);
 
-        untrack_proxy (&client->user_verifier);
-        untrack_proxy (&client->user_verifier_for_reauth);
-        untrack_proxy (&client->greeter);
+    untrack_proxy (&client->user_verifier);
+    untrack_proxy (&client->user_verifier_for_reauth);
+    untrack_proxy (&client->greeter);
 
-        G_OBJECT_CLASS (gdm_client_parent_class)->dispose (object);
+    G_OBJECT_CLASS (gdm_client_parent_class)->dispose (object);
 }
 
 static void
 gdm_client_finalize (GObject *object)
 {
-        GdmClient *client;
+    GdmClient *client;
 
-        g_return_if_fail (object != NULL);
-        g_return_if_fail (GDM_IS_CLIENT (object));
+    g_return_if_fail (object != NULL);
+    g_return_if_fail (GDM_IS_CLIENT (object));
 
-        client = GDM_CLIENT (object);
+    client = GDM_CLIENT (object);
 
-        g_return_if_fail (client != NULL);
+    g_return_if_fail (client != NULL);
 
-        g_strfreev (client->enabled_extensions);
+    g_strfreev (client->enabled_extensions);
 
-        G_OBJECT_CLASS (gdm_client_parent_class)->finalize (object);
+    G_OBJECT_CLASS (gdm_client_parent_class)->finalize (object);
 }
 
 GdmClient *
 gdm_client_new (void)
 {
-        if (client_object != NULL) {
-                g_object_ref (client_object);
-        } else {
-                client_object = g_object_new (GDM_TYPE_CLIENT, NULL);
-                g_object_add_weak_pointer (client_object,
-                                           (gpointer *) &client_object);
-        }
+    if (client_object != NULL) {
+        g_object_ref (client_object);
+    } else {
+        client_object = g_object_new (GDM_TYPE_CLIENT, NULL);
+        g_object_add_weak_pointer (client_object,
+                                   (gpointer *) &client_object);
+    }
 
-        return GDM_CLIENT (client_object);
+    return GDM_CLIENT (client_object);
 }
 
 
@@ -1279,7 +1298,7 @@ void
 gdm_client_set_enabled_extensions (GdmClient          *client,
                                    const char * const *extensions)
 {
-        client->enabled_extensions = g_strdupv ((char **) extensions);
+    client->enabled_extensions = g_strdupv ((char **) extensions);
 }
 
 /**
@@ -1295,5 +1314,5 @@ gdm_client_set_enabled_extensions (GdmClient          *client,
 GStrv
 gdm_client_get_enabled_extensions (GdmClient *client)
 {
-        return g_strdupv (client->enabled_extensions);
+    return g_strdupv (client->enabled_extensions);
 }

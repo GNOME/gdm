@@ -29,19 +29,25 @@ G_BEGIN_DECLS
 #define GDM_TYPE_SESSION_WORKER_JOB (gdm_session_worker_job_get_type ())
 G_DECLARE_FINAL_TYPE (GdmSessionWorkerJob, gdm_session_worker_job, GDM, SESSION_WORKER_JOB, GObject)
 
-GdmSessionWorkerJob *   gdm_session_worker_job_new                (void);
-void                    gdm_session_worker_job_set_server_address (GdmSessionWorkerJob *session_worker_job,
-                                                                   const char          *server_address);
-void                    gdm_session_worker_job_set_for_reauth (GdmSessionWorkerJob *session_worker_job,
-                                                               gboolean             for_reauth);
-void                    gdm_session_worker_job_set_environment    (GdmSessionWorkerJob *session_worker_job,
-                                                                   const char * const  *environment);
-gboolean                gdm_session_worker_job_start              (GdmSessionWorkerJob *session_worker_job,
-                                                                   const char          *name);
-void                    gdm_session_worker_job_stop               (GdmSessionWorkerJob *session_worker_job);
-void                    gdm_session_worker_job_stop_now           (GdmSessionWorkerJob *session_worker_job);
+GdmSessionWorkerJob * gdm_session_worker_job_new (void);
 
-GPid                    gdm_session_worker_job_get_pid            (GdmSessionWorkerJob *session_worker_job);
+void gdm_session_worker_job_set_server_address (GdmSessionWorkerJob *session_worker_job,
+                                                const char          *server_address);
+
+void gdm_session_worker_job_set_for_reauth (GdmSessionWorkerJob *session_worker_job,
+                                            gboolean             for_reauth);
+
+void gdm_session_worker_job_set_environment (GdmSessionWorkerJob *session_worker_job,
+                                             const char * const  *environment);
+
+gboolean gdm_session_worker_job_start (GdmSessionWorkerJob *session_worker_job,
+                                       const char          *name);
+
+void gdm_session_worker_job_stop (GdmSessionWorkerJob *session_worker_job);
+
+void gdm_session_worker_job_stop_now (GdmSessionWorkerJob *session_worker_job);
+
+GPid gdm_session_worker_job_get_pid (GdmSessionWorkerJob *session_worker_job);
 
 G_END_DECLS
 

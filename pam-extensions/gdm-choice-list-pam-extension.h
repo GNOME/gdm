@@ -24,26 +24,26 @@
 #include "gdm-pam-extensions-common.h"
 
 typedef struct {
-        const char *key;
-        const char *text;
+    const char *key;
+    const char *text;
 } GdmChoiceListItems;
 
 typedef struct {
-        size_t number_of_items;
-        GdmChoiceListItems items[];
+    size_t number_of_items;
+    GdmChoiceListItems items[];
 } GdmChoiceList;
 
 typedef struct {
-        GdmPamExtensionMessage header;
+    GdmPamExtensionMessage header;
 
-        char *prompt_message;
-        GdmChoiceList list;
+    char *prompt_message;
+    GdmChoiceList list;
 } GdmPamExtensionChoiceListRequest;
 
 typedef struct {
-        GdmPamExtensionMessage header;
+    GdmPamExtensionMessage header;
 
-        char *key;
+    char *key;
 } GdmPamExtensionChoiceListResponse;
 
 #define GDM_PAM_EXTENSION_CHOICE_LIST "org.gnome.DisplayManager.UserVerifier.ChoiceList"
@@ -56,15 +56,15 @@ gdm_pam_extension_choice_list_request_init (GdmPamExtensionChoiceListRequest *re
                                             const char                       *title,
                                             int                               num_items)
 {
-        bool type_found;
+    bool type_found;
 
-        type_found = gdm_pam_extension_look_up_type (GDM_PAM_EXTENSION_CHOICE_LIST,
-                                                     &request->header.type);
-        assert (type_found);
+    type_found = gdm_pam_extension_look_up_type (GDM_PAM_EXTENSION_CHOICE_LIST,
+                                                 &request->header.type);
+    assert (type_found);
 
-        request->header.length = htobe32 (GDM_PAM_EXTENSION_CHOICE_LIST_REQUEST_SIZE(num_items));
-        request->prompt_message = (char *) title;
-        request->list.number_of_items = num_items;
+    request->header.length = htobe32 (GDM_PAM_EXTENSION_CHOICE_LIST_REQUEST_SIZE (num_items));
+    request->prompt_message = (char *) title;
+    request->list.number_of_items = num_items;
 }
 
 #define GDM_PAM_EXTENSION_CHOICE_LIST_RESPONSE_SIZE sizeof (GdmPamExtensionChoiceListResponse)
@@ -72,33 +72,34 @@ gdm_pam_extension_choice_list_request_init (GdmPamExtensionChoiceListRequest *re
 static inline void
 gdm_pam_extension_choice_list_response_init (GdmPamExtensionChoiceListResponse *response)
 {
-        bool type_found;
+    bool type_found;
 
-        type_found = gdm_pam_extension_look_up_type (GDM_PAM_EXTENSION_CHOICE_LIST,
-                                                     &response->header.type);
-        assert (type_found);
+    type_found = gdm_pam_extension_look_up_type (GDM_PAM_EXTENSION_CHOICE_LIST,
+                                                 &response->header.type);
+    assert (type_found);
 
-        response->header.length = htobe32 (GDM_PAM_EXTENSION_CHOICE_LIST_RESPONSE_SIZE);
-        response->key = NULL;
+    response->header.length = htobe32 (GDM_PAM_EXTENSION_CHOICE_LIST_RESPONSE_SIZE);
+    response->key = NULL;
 }
 
 static inline GdmPamExtensionChoiceListResponse *
 gdm_pam_extension_reply_to_choice_list_response (const struct pam_response *reply)
 {
-        return (GdmPamExtensionChoiceListResponse *) (void *) reply->resp;
+    return (GdmPamExtensionChoiceListResponse *) (void *) reply->resp;
 }
 
 static inline void
 gdm_pam_extension_choice_list_response_free (GdmPamExtensionChoiceListResponse *response)
 {
-        if (response == NULL)
-                return;
+    if (response == NULL) {
+        return;
+    }
 
-        if (response->key != NULL) {
-               gdm_pam_extension_zero_buffer (response->key, strlen (response->key));
-               free (response->key);
-        }
-        free (response);
+    if (response->key != NULL) {
+        gdm_pam_extension_zero_buffer (response->key, strlen (response->key));
+        free (response->key);
+    }
+    free (response);
 }
 
 #ifdef __G_LIB_H__

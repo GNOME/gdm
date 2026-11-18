@@ -36,35 +36,35 @@
 
 typedef struct _GdmDisplayFactoryPrivate
 {
-        GdmDisplayStore *display_store;
-        guint            purge_displays_id;
+    GdmDisplayStore *display_store;
+    guint purge_displays_id;
 
-       PolkitAuthority  *authority;
+    PolkitAuthority *authority;
 } GdmDisplayFactoryPrivate;
 
 enum {
-        PROP_0,
-        PROP_DISPLAY_STORE,
-        N_PROPS
+    PROP_0,
+    PROP_DISPLAY_STORE,
+    N_PROPS
 };
 
 static GParamSpec *props[N_PROPS] = { NULL, };
 
-static void     gdm_display_factory_class_init  (GdmDisplayFactoryClass *klass);
-static void     gdm_display_factory_init        (GdmDisplayFactory      *factory);
-static void     gdm_display_factory_finalize    (GObject                *object);
+static void gdm_display_factory_class_init (GdmDisplayFactoryClass *klass);
+static void gdm_display_factory_init (GdmDisplayFactory *factory);
+static void gdm_display_factory_finalize (GObject *object);
 
 G_DEFINE_ABSTRACT_TYPE_WITH_PRIVATE (GdmDisplayFactory, gdm_display_factory, G_TYPE_OBJECT)
 
 GQuark
 gdm_display_factory_error_quark (void)
 {
-        static GQuark ret = 0;
-        if (ret == 0) {
-                ret = g_quark_from_static_string ("gdm_display_factory_error");
-        }
+    static GQuark ret = 0;
+    if (ret == 0) {
+        ret = g_quark_from_static_string ("gdm_display_factory_error");
+    }
 
-        return ret;
+    return ret;
 }
 
 static gboolean
@@ -72,99 +72,100 @@ purge_display (char       *id,
                GdmDisplay *display,
                gpointer    user_data)
 {
-        int status;
+    int status;
 
-        status = gdm_display_get_status (display);
+    status = gdm_display_get_status (display);
 
-        switch (status) {
-        case GDM_DISPLAY_FINISHED:
-        case GDM_DISPLAY_FAILED:
-                return TRUE;
-        default:
-                return FALSE;
-        }
+    switch (status) {
+    case GDM_DISPLAY_FINISHED:
+    case GDM_DISPLAY_FAILED:
+        return TRUE;
+    default:
+        return FALSE;
+    }
 }
 
 static gboolean
 purge_displays (GdmDisplayFactory *factory)
 {
-        GdmDisplayFactoryPrivate *priv;
+    GdmDisplayFactoryPrivate *priv;
 
-        priv = gdm_display_factory_get_instance_private (factory);
-        priv->purge_displays_id = 0;
-        gdm_display_store_foreach_remove (priv->display_store,
-                                          (GdmDisplayStoreFunc)purge_display,
-                                          NULL);
+    priv = gdm_display_factory_get_instance_private (factory);
+    priv->purge_displays_id = 0;
+    gdm_display_store_foreach_remove (priv->display_store,
+                                      (GdmDisplayStoreFunc)purge_display,
+                                      NULL);
 
-        return G_SOURCE_REMOVE;
+    return G_SOURCE_REMOVE;
 }
 
 void
 gdm_display_factory_queue_purge_displays (GdmDisplayFactory *factory)
 {
-        GdmDisplayFactoryPrivate *priv;
+    GdmDisplayFactoryPrivate *priv;
 
-        g_return_if_fail (GDM_IS_DISPLAY_FACTORY (factory));
+    g_return_if_fail (GDM_IS_DISPLAY_FACTORY (factory));
 
-        priv = gdm_display_factory_get_instance_private (factory);
-        if (priv->purge_displays_id == 0) {
-                priv->purge_displays_id = g_idle_add ((GSourceFunc) purge_displays, factory);
-        }
+    priv = gdm_display_factory_get_instance_private (factory);
+    if (priv->purge_displays_id == 0) {
+        priv->purge_displays_id = g_idle_add ((GSourceFunc) purge_displays, factory);
+    }
 }
 
 GdmDisplayStore *
 gdm_display_factory_get_display_store (GdmDisplayFactory *factory)
 {
-        GdmDisplayFactoryPrivate *priv;
+    GdmDisplayFactoryPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), NULL);
+    g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), NULL);
 
-        priv = gdm_display_factory_get_instance_private (factory);
-        return priv->display_store;
+    priv = gdm_display_factory_get_instance_private (factory);
+    return priv->display_store;
 }
 
 gboolean
 gdm_display_factory_start (GdmDisplayFactory *factory)
 {
-        gboolean ret;
+    gboolean ret;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), FALSE);
 
-        g_object_ref (factory);
-        ret = GDM_DISPLAY_FACTORY_GET_CLASS (factory)->start (factory);
-        g_object_unref (factory);
+    g_object_ref (factory);
+    ret = GDM_DISPLAY_FACTORY_GET_CLASS (factory)->start (factory);
+    g_object_unref (factory);
 
-        return ret;
+    return ret;
 }
 
 gboolean
 gdm_display_factory_stop (GdmDisplayFactory *factory)
 {
-        gboolean ret;
+    gboolean ret;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), FALSE);
 
-        g_object_ref (factory);
-        ret = GDM_DISPLAY_FACTORY_GET_CLASS (factory)->stop (factory);
-        g_object_unref (factory);
+    g_object_ref (factory);
+    ret = GDM_DISPLAY_FACTORY_GET_CLASS (factory)->stop (factory);
+    g_object_unref (factory);
 
-        return ret;
+    return ret;
 }
 
 static gboolean
 ensure_polkit_authority (GdmDisplayFactory  *factory,
                          GError            **error)
 {
-        GdmDisplayFactoryPrivate *priv;
+    GdmDisplayFactoryPrivate *priv;
 
-        priv = gdm_display_factory_get_instance_private (factory);
+    priv = gdm_display_factory_get_instance_private (factory);
 
-        if (priv->authority)
-                return TRUE;
+    if (priv->authority) {
+        return TRUE;
+    }
 
-        priv->authority = polkit_authority_get_sync (NULL, error);
+    priv->authority = polkit_authority_get_sync (NULL, error);
 
-        return priv->authority != NULL;
+    return priv->authority != NULL;
 }
 
 gboolean
@@ -172,71 +173,73 @@ gdm_display_factory_authorize_manage_user_displays (GdmDisplayFactory      *fact
                                                     GDBusMethodInvocation  *invocation,
                                                     GError                **error)
 {
-        g_autoptr (PolkitAuthorizationResult) result = NULL;
-        g_autoptr (PolkitSubject) subject = NULL;
-        g_autoptr (PolkitDetails) details = NULL;
-        g_autoptr (GError) local_error = NULL;
-        g_autoptr (GVariant) properties = NULL;
-        const char *user = NULL;
-        const char *action;
-        const char *method;
-        const char *sender;
-        GVariant *parameters;
-        PolkitCheckAuthorizationFlags flags;
-        GdmDisplayFactoryPrivate *priv;
+    g_autoptr (PolkitAuthorizationResult) result = NULL;
+    g_autoptr (PolkitSubject) subject = NULL;
+    g_autoptr (PolkitDetails) details = NULL;
+    g_autoptr (GError) local_error = NULL;
+    g_autoptr (GVariant) properties = NULL;
+    const char *user = NULL;
+    const char *action;
+    const char *method;
+    const char *sender;
+    GVariant *parameters;
+    PolkitCheckAuthorizationFlags flags;
+    GdmDisplayFactoryPrivate *priv;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), FALSE);
 
-        method = g_dbus_method_invocation_get_method_name (invocation);
-        if (!g_str_equal (method, "CreateUserDisplay") &&
-            !g_str_equal (method, "DestroyUserDisplay") &&
-            !g_str_equal (method, "CreateRemoteDisplay"))
-                return TRUE;
-
-        if (!ensure_polkit_authority (factory, &local_error)) {
-                g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
-                             "Error getting polkit authority: %s",
-                             local_error->message);
-                return FALSE;
-        }
-
-        priv = gdm_display_factory_get_instance_private (factory);
-
-        parameters = g_dbus_method_invocation_get_parameters (invocation);
-        details = polkit_details_new ();
-
-        if (g_str_equal (method, "CreateRemoteDisplay")) {
-                g_variant_get (parameters, "(@a{sv})", &properties);
-                g_variant_lookup (properties, "preauthenticated-user", "&s", &user);
-        } else {
-                g_variant_get (parameters, "(&s)", &user);
-        }
-
-        if (user != NULL && !g_str_equal (user, ""))
-                polkit_details_insert (details, "user", user);
-
-        sender = g_dbus_method_invocation_get_sender (invocation);
-        subject = polkit_system_bus_name_new (sender);
-        action = GDM_DISPLAY_FACTORY_MANAGE_DISPLAYS_POLKIT_ACTION;
-        flags = POLKIT_CHECK_AUTHORIZATION_FLAGS_ALLOW_USER_INTERACTION;
-        result = polkit_authority_check_authorization_sync (priv->authority,
-                                                            subject, action,
-                                                            details, flags, NULL,
-                                                            &local_error);
-        if (!result) {
-                g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
-                             "Failed to check authorization: %s",
-                             local_error->message);
-                return FALSE;
-        }
-
-        if (!polkit_authorization_result_get_is_authorized (result)) {
-                g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
-                             "Not authorized for action %s", action);
-                return FALSE;
-        }
-
+    method = g_dbus_method_invocation_get_method_name (invocation);
+    if (!g_str_equal (method, "CreateUserDisplay") &&
+        !g_str_equal (method, "DestroyUserDisplay") &&
+        !g_str_equal (method, "CreateRemoteDisplay")) {
         return TRUE;
+    }
+
+    if (!ensure_polkit_authority (factory, &local_error)) {
+        g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
+                     "Error getting polkit authority: %s",
+                     local_error->message);
+        return FALSE;
+    }
+
+    priv = gdm_display_factory_get_instance_private (factory);
+
+    parameters = g_dbus_method_invocation_get_parameters (invocation);
+    details = polkit_details_new ();
+
+    if (g_str_equal (method, "CreateRemoteDisplay")) {
+        g_variant_get (parameters, "(@a{sv})", &properties);
+        g_variant_lookup (properties, "preauthenticated-user", "&s", &user);
+    } else {
+        g_variant_get (parameters, "(&s)", &user);
+    }
+
+    if (user != NULL && !g_str_equal (user, "")) {
+        polkit_details_insert (details, "user", user);
+    }
+
+    sender = g_dbus_method_invocation_get_sender (invocation);
+    subject = polkit_system_bus_name_new (sender);
+    action = GDM_DISPLAY_FACTORY_MANAGE_DISPLAYS_POLKIT_ACTION;
+    flags = POLKIT_CHECK_AUTHORIZATION_FLAGS_ALLOW_USER_INTERACTION;
+    result = polkit_authority_check_authorization_sync (priv->authority,
+                                                        subject, action,
+                                                        details, flags, NULL,
+                                                        &local_error);
+    if (!result) {
+        g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
+                     "Failed to check authorization: %s",
+                     local_error->message);
+        return FALSE;
+    }
+
+    if (!polkit_authorization_result_get_is_authorized (result)) {
+        g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
+                     "Not authorized for action %s", action);
+        return FALSE;
+    }
+
+    return TRUE;
 }
 
 gboolean
@@ -244,27 +247,28 @@ gdm_display_factory_on_user_display_creation (GdmDisplayFactory  *factory,
                                               const char         *user,
                                               GError            **error)
 {
-        g_auto (GStrv) sessions = NULL;
+    g_auto (GStrv) sessions = NULL;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), FALSE);
 
-        if (!gdm_find_graphical_sessions_for_username (user, &sessions, error))
-                return FALSE;
+    if (!gdm_find_graphical_sessions_for_username (user, &sessions, error)) {
+        return FALSE;
+    }
 
-        if (g_strv_length (sessions) > 0) {
-                g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
-                             "There's already an opened session for user %s", user);
-                return FALSE;
-        }
+    if (g_strv_length (sessions) > 0) {
+        g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
+                     "There's already an opened session for user %s", user);
+        return FALSE;
+    }
 
-        return TRUE;
+    return TRUE;
 }
 
 typedef struct
 {
-        const char      *user;
-        GType            display_type;
-        GDBusConnection *connection;
+    const char *user;
+    GType display_type;
+    GDBusConnection *connection;
 } FinishUserDisplayClosure;
 
 static void
@@ -272,26 +276,30 @@ finish_display_if_owned_by_user (const char *id,
                                  GdmDisplay *display,
                                  gpointer    user_data)
 {
-        FinishUserDisplayClosure *closure = user_data;
-        g_autofree char *autologin_user = NULL;
-        const char *session_id;
+    FinishUserDisplayClosure *closure = user_data;
+    g_autofree char *autologin_user = NULL;
+    const char *session_id;
 
-        if (!G_TYPE_CHECK_INSTANCE_TYPE (display, closure->display_type))
-                return;
+    if (!G_TYPE_CHECK_INSTANCE_TYPE (display, closure->display_type)) {
+        return;
+    }
 
-        g_object_get (display, "autologin-user", &autologin_user, NULL);
+    g_object_get (display, "autologin-user", &autologin_user, NULL);
 
-        if (g_strcmp0 (autologin_user, closure->user) != 0)
-                return;
+    if (g_strcmp0 (autologin_user, closure->user) != 0) {
+        return;
+    }
 
-        session_id = gdm_display_get_session_id (display);
-        if (session_id == NULL)
-                return;
+    session_id = gdm_display_get_session_id (display);
+    if (session_id == NULL) {
+        return;
+    }
 
-        g_debug ("GdmDisplayFactory: finishing session %s for user %s", session_id, autologin_user);
+    g_debug ("GdmDisplayFactory: finishing session %s for user %s", session_id, autologin_user);
 
-        if (!gdm_terminate_session_by_id (closure->connection, NULL, session_id))
-                g_warning ("GdmDisplayFactory: Failed to terminate session %s", session_id);
+    if (!gdm_terminate_session_by_id (closure->connection, NULL, session_id)) {
+        g_warning ("GdmDisplayFactory: Failed to terminate session %s", session_id);
+    }
 }
 
 gboolean
@@ -300,55 +308,56 @@ gdm_display_factory_on_user_display_destruction (GdmDisplayFactory  *factory,
                                                  GType               display_type,
                                                  GError            **error)
 {
-        g_auto (GStrv) session_ids = NULL;
-        g_autoptr (GError) local_error = NULL;
-        g_autoptr (GDBusConnection) connection = NULL;
-        GdmDisplayFactoryPrivate *priv;
-        FinishUserDisplayClosure closure;
+    g_auto (GStrv) session_ids = NULL;
+    g_autoptr (GError) local_error = NULL;
+    g_autoptr (GDBusConnection) connection = NULL;
+    GdmDisplayFactoryPrivate *priv;
+    FinishUserDisplayClosure closure;
 
-        g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), FALSE);
+    g_return_val_if_fail (GDM_IS_DISPLAY_FACTORY (factory), FALSE);
 
-        priv = gdm_display_factory_get_instance_private (factory);
+    priv = gdm_display_factory_get_instance_private (factory);
 
-        if (!gdm_find_graphical_sessions_for_username (user, &session_ids, error))
-                return FALSE;
+    if (!gdm_find_graphical_sessions_for_username (user, &session_ids, error)) {
+        return FALSE;
+    }
 
-        if (g_strv_length (session_ids) == 0) {
-                g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
-                             "There's no display for user %s", user);
-                return FALSE;
-        }
+    if (g_strv_length (session_ids) == 0) {
+        g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
+                     "There's no display for user %s", user);
+        return FALSE;
+    }
 
-        connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &local_error);
-        if (connection == NULL) {
-                g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
-                             "Failed getting system bus %s", local_error->message);
-                return FALSE;
-        }
+    connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &local_error);
+    if (connection == NULL) {
+        g_set_error (error, GDM_DISPLAY_ERROR, GDM_DISPLAY_ERROR_GENERAL,
+                     "Failed getting system bus %s", local_error->message);
+        return FALSE;
+    }
 
-        closure.user = user;
-        closure.display_type = display_type;
-        closure.connection = connection;
+    closure.user = user;
+    closure.display_type = display_type;
+    closure.connection = connection;
 
-        gdm_display_store_foreach (priv->display_store,
-                                   (GdmDisplayStoreFunc) finish_display_if_owned_by_user,
-                                   &closure);
+    gdm_display_store_foreach (priv->display_store,
+                               (GdmDisplayStoreFunc) finish_display_if_owned_by_user,
+                               &closure);
 
-        return TRUE;
+    return TRUE;
 }
 
 static void
 gdm_display_factory_set_display_store (GdmDisplayFactory *factory,
                                        GdmDisplayStore   *display_store)
 {
-        GdmDisplayFactoryPrivate *priv;
+    GdmDisplayFactoryPrivate *priv;
 
-        priv = gdm_display_factory_get_instance_private (factory);
-        g_clear_object (&priv->display_store);
+    priv = gdm_display_factory_get_instance_private (factory);
+    g_clear_object (&priv->display_store);
 
-        if (display_store != NULL) {
-                priv->display_store = g_object_ref (display_store);
-        }
+    if (display_store != NULL) {
+        priv->display_store = g_object_ref (display_store);
+    }
 }
 
 static void
@@ -357,18 +366,18 @@ gdm_display_factory_set_property (GObject      *object,
                                   const GValue *value,
                                   GParamSpec   *pspec)
 {
-        GdmDisplayFactory *self;
+    GdmDisplayFactory *self;
 
-        self = GDM_DISPLAY_FACTORY (object);
+    self = GDM_DISPLAY_FACTORY (object);
 
-        switch (prop_id) {
-        case PROP_DISPLAY_STORE:
-                gdm_display_factory_set_display_store (self, g_value_get_object (value));
-                break;
-        default:
-                G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
-                break;
-        }
+    switch (prop_id) {
+    case PROP_DISPLAY_STORE:
+        gdm_display_factory_set_display_store (self, g_value_get_object (value));
+        break;
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+        break;
+    }
 }
 
 static void
@@ -377,37 +386,37 @@ gdm_display_factory_get_property (GObject    *object,
                                   GValue     *value,
                                   GParamSpec *pspec)
 {
-        GdmDisplayFactory *self;
-        GdmDisplayFactoryPrivate *priv;
+    GdmDisplayFactory *self;
+    GdmDisplayFactoryPrivate *priv;
 
-        self = GDM_DISPLAY_FACTORY (object);
-        priv = gdm_display_factory_get_instance_private (self);
+    self = GDM_DISPLAY_FACTORY (object);
+    priv = gdm_display_factory_get_instance_private (self);
 
-        switch (prop_id) {
-        case PROP_DISPLAY_STORE:
-                g_value_set_object (value, priv->display_store);
-                break;
-        default:
-                G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
-                break;
-        }
+    switch (prop_id) {
+    case PROP_DISPLAY_STORE:
+        g_value_set_object (value, priv->display_store);
+        break;
+    default:
+        G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
+        break;
+    }
 }
 
 static void
 gdm_display_factory_class_init (GdmDisplayFactoryClass *klass)
 {
-        GObjectClass   *object_class = G_OBJECT_CLASS (klass);
+    GObjectClass *object_class = G_OBJECT_CLASS (klass);
 
-        object_class->get_property = gdm_display_factory_get_property;
-        object_class->set_property = gdm_display_factory_set_property;
-        object_class->finalize = gdm_display_factory_finalize;
+    object_class->get_property = gdm_display_factory_get_property;
+    object_class->set_property = gdm_display_factory_set_property;
+    object_class->finalize = gdm_display_factory_finalize;
 
-        props[PROP_DISPLAY_STORE] = g_param_spec_object ("display-store",
-                                                         NULL, NULL,
-                                                         GDM_TYPE_DISPLAY_STORE,
-                                                         G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
+    props[PROP_DISPLAY_STORE] = g_param_spec_object ("display-store",
+                                                     NULL, NULL,
+                                                     GDM_TYPE_DISPLAY_STORE,
+                                                     G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
 
-        g_object_class_install_properties (object_class, N_PROPS, props);
+    g_object_class_install_properties (object_class, N_PROPS, props);
 }
 
 static void
@@ -418,22 +427,22 @@ gdm_display_factory_init (GdmDisplayFactory *factory)
 static void
 gdm_display_factory_finalize (GObject *object)
 {
-        GdmDisplayFactory *factory;
-        GdmDisplayFactoryPrivate *priv;
+    GdmDisplayFactory *factory;
+    GdmDisplayFactoryPrivate *priv;
 
-        g_return_if_fail (object != NULL);
-        g_return_if_fail (GDM_IS_DISPLAY_FACTORY (object));
+    g_return_if_fail (object != NULL);
+    g_return_if_fail (GDM_IS_DISPLAY_FACTORY (object));
 
-        factory = GDM_DISPLAY_FACTORY (object);
-        priv = gdm_display_factory_get_instance_private (factory);
+    factory = GDM_DISPLAY_FACTORY (object);
+    priv = gdm_display_factory_get_instance_private (factory);
 
-        g_return_if_fail (priv != NULL);
+    g_return_if_fail (priv != NULL);
 
-        g_clear_handle_id (&priv->purge_displays_id, g_source_remove);
+    g_clear_handle_id (&priv->purge_displays_id, g_source_remove);
 
-        g_clear_object (&priv->display_store);
+    g_clear_object (&priv->display_store);
 
-        g_clear_object (&priv->authority);
+    g_clear_object (&priv->authority);
 
-        G_OBJECT_CLASS (gdm_display_factory_parent_class)->finalize (object);
+    G_OBJECT_CLASS (gdm_display_factory_parent_class)->finalize (object);
 }

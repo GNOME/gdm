@@ -38,6 +38,7 @@ gboolean gdm_chown_recursively (GFile   *dir,
                                 uid_t    uid,
                                 gid_t    gid,
                                 GError **error);
+
 gboolean gdm_rm_recursively (GFile   *dir,
                              GError **error);
 

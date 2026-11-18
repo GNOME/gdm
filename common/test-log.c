@@ -38,23 +38,24 @@
 static void
 test_log (void)
 {
-        gdm_log_init ();
+    gdm_log_init ();
 
-        g_debug ("Test debug 1");
-        gdm_log_set_debug (TRUE);
-        g_debug ("Test debug 2");
+    g_debug ("Test debug 1");
+    gdm_log_set_debug (TRUE);
+    g_debug ("Test debug 2");
 
-        g_message ("Test message");
-        g_warning ("Test warning");
-        g_critical ("Test critical");
-        g_error ("Test error");
+    g_message ("Test message");
+    g_warning ("Test warning");
+    g_critical ("Test critical");
+    g_error ("Test error");
 }
 
 int
-main (int argc, char **argv)
+main (int    argc,
+      char **argv)
 {
 
-        test_log ();
+    test_log ();
 
-        return 0;
+    return 0;
 }

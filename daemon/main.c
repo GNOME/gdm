@@ -51,147 +51,148 @@
 
 #define GDM_DBUS_NAME "org.gnome.DisplayManager"
 
-static GDBusConnection *get_system_bus (void);
-static gboolean         bus_reconnect (void);
+static GDBusConnection * get_system_bus (void);
+static gboolean bus_reconnect (void);
 
 extern char **environ;
 
-static GdmManager      *manager       = NULL;
-static int              name_id       = -1;
-static GdmSettings     *settings      = NULL;
+static GdmManager *manager = NULL;
+static int name_id = -1;
+static GdmSettings *settings = NULL;
 
 static gboolean
 timed_exit_cb (GMainLoop *loop)
 {
-        g_main_loop_quit (loop);
-        return FALSE;
+    g_main_loop_quit (loop);
+    return FALSE;
 }
 
 static void
 bus_connection_closed (void)
 {
-        g_debug ("Disconnected from D-Bus");
+    g_debug ("Disconnected from D-Bus");
 
-        if (manager == NULL) {
-                /* probably shutting down or something */
-                return;
-        }
+    if (manager == NULL) {
+        /* probably shutting down or something */
+        return;
+    }
 
-        g_clear_object (&manager);
+    g_clear_object (&manager);
 
-        g_timeout_add_seconds (3, (GSourceFunc)bus_reconnect, NULL);
+    g_timeout_add_seconds (3, (GSourceFunc)bus_reconnect, NULL);
 }
 
 static GDBusConnection *
 get_system_bus (void)
 {
-        GError          *error;
-        GDBusConnection *bus;
+    GError *error;
+    GDBusConnection *bus;
 
-        error = NULL;
-        bus = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
-        if (bus == NULL) {
-                g_warning ("Couldn't connect to system bus: %s",
-                           error->message);
-                g_error_free (error);
-                goto out;
-        }
+    error = NULL;
+    bus = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
+    if (bus == NULL) {
+        g_warning ("Couldn't connect to system bus: %s",
+                   error->message);
+        g_error_free (error);
+        goto out;
+    }
 
-        g_signal_connect (bus, "closed",
-                          G_CALLBACK (bus_connection_closed), NULL);
-        g_dbus_connection_set_exit_on_close (bus, FALSE);
+    g_signal_connect (bus, "closed",
+                      G_CALLBACK (bus_connection_closed), NULL);
+    g_dbus_connection_set_exit_on_close (bus, FALSE);
 
- out:
-        return bus;
+out:
+    return bus;
 }
 
 static void
 delete_pid (void)
 {
-        g_unlink (GDM_PID_FILE);
+    g_unlink (GDM_PID_FILE);
 }
 
 static void
 write_pid (void)
 {
-        int     pf;
-        ssize_t written;
-        char    pid[9];
+    int pf;
+    ssize_t written;
+    char pid[9];
 
-        errno = 0;
-        pf = open (GDM_PID_FILE, O_WRONLY|O_CREAT|O_TRUNC|O_EXCL, 0644);
-        if (pf < 0) {
-                g_warning (_("Cannot write PID file %s: possibly out of disk space: %s"),
-                           GDM_PID_FILE,
-                           g_strerror (errno));
+    errno = 0;
+    pf = open (GDM_PID_FILE, O_WRONLY|O_CREAT|O_TRUNC|O_EXCL, 0644);
+    if (pf < 0) {
+        g_warning (_("Cannot write PID file %s: possibly out of disk space: %s"),
+                   GDM_PID_FILE,
+                   g_strerror (errno));
 
-                return;
-        }
+        return;
+    }
 
-        snprintf (pid, sizeof (pid), "%lu\n", (long unsigned) getpid ());
-        errno = 0;
-        written = write (pf, pid, strlen (pid));
-        close (pf);
+    snprintf (pid, sizeof (pid), "%lu\n", (long unsigned) getpid ());
+    errno = 0;
+    written = write (pf, pid, strlen (pid));
+    close (pf);
 
-        if (written < 0) {
-                g_warning (_("Cannot write PID file %s: possibly out of disk space: %s"),
-                           GDM_PID_FILE,
-                           g_strerror (errno));
-                return;
-        }
+    if (written < 0) {
+        g_warning (_("Cannot write PID file %s: possibly out of disk space: %s"),
+                   GDM_PID_FILE,
+                   g_strerror (errno));
+        return;
+    }
 
-        atexit (delete_pid);
+    atexit (delete_pid);
 }
 
 static void
 gdm_daemon_ensure_dirs (void)
 {
-        g_autoptr (GError) error = NULL;
-        struct group *grent;
+    g_autoptr (GError) error = NULL;
+    struct group *grent;
 
-        grent = getgrnam (GDM_GROUPNAME);
-        if (G_UNLIKELY (grent == NULL))
-                g_warning ("Failed to find the GDM group, things will probably be very broken!");
+    grent = getgrnam (GDM_GROUPNAME);
+    if (G_UNLIKELY (grent == NULL)) {
+        g_warning ("Failed to find the GDM group, things will probably be very broken!");
+    }
 
-        /* Set up /run/gdm */
-        if (!gdm_ensure_dir (GDM_RUN_DIR, 0, 0, 0755, FALSE, &error)) {
-                g_warning ("Failed to create " GDM_RUN_DIR ": %s", error->message);
-                g_clear_error (&error);
-        }
+    /* Set up /run/gdm */
+    if (!gdm_ensure_dir (GDM_RUN_DIR, 0, 0, 0755, FALSE, &error)) {
+        g_warning ("Failed to create " GDM_RUN_DIR ": %s", error->message);
+        g_clear_error (&error);
+    }
 
-        /* Set up /var/log/gdm */
-        if (!gdm_ensure_dir (LOGDIR, 0, grent->gr_gid, 0711, FALSE, &error)) {
-                g_warning ("Failed to create " LOGDIR ": %s", error->message);
-                g_clear_error (&error);
-        }
+    /* Set up /var/log/gdm */
+    if (!gdm_ensure_dir (LOGDIR, 0, grent->gr_gid, 0711, FALSE, &error)) {
+        g_warning ("Failed to create " LOGDIR ": %s", error->message);
+        g_clear_error (&error);
+    }
 }
 
 static gboolean
 on_shutdown_signal_cb (gpointer user_data)
 {
-        GMainLoop *mainloop = user_data;
+    GMainLoop *mainloop = user_data;
 
-        g_main_loop_quit (mainloop);
+    g_main_loop_quit (mainloop);
 
-        return FALSE;
+    return FALSE;
 }
 
 static gboolean
 on_sighup_cb (gpointer user_data)
 {
-        g_debug ("Got HUP signal");
+    g_debug ("Got HUP signal");
 
-        gdm_settings_reload (settings);
+    gdm_settings_reload (settings);
 
-        return TRUE;
+    return TRUE;
 }
 
 static gboolean
 is_debug_set (void)
 {
-        gboolean debug;
-        gdm_settings_direct_get_boolean (GDM_KEY_DEBUG, &debug);
-        return debug;
+    gboolean debug;
+    gdm_settings_direct_get_boolean (GDM_KEY_DEBUG, &debug);
+    return debug;
 }
 
 /* SIGUSR1 is used by the X server to tell us that we're ready, so
@@ -200,114 +201,114 @@ is_debug_set (void)
 static void
 block_sigusr1 (void)
 {
-        sigset_t mask;
+    sigset_t mask;
 
-        sigemptyset (&mask);
-        sigaddset (&mask, SIGUSR1);
-        sigprocmask (SIG_BLOCK, &mask, NULL);
+    sigemptyset (&mask);
+    sigaddset (&mask, SIGUSR1);
+    sigprocmask (SIG_BLOCK, &mask, NULL);
 }
 
 int
 main (int    argc,
       char **argv)
 {
-        GMainLoop          *main_loop;
-        GOptionContext     *context;
-        GError             *error = NULL;
-        gboolean            res;
-        static gboolean     do_timed_exit    = FALSE;
-        static gboolean     print_version    = FALSE;
-        static gboolean     fatal_warnings   = FALSE;
-        static GOptionEntry entries []   = {
-                { "fatal-warnings", 0, 0, G_OPTION_ARG_NONE, &fatal_warnings, N_("Make all warnings fatal"), NULL },
-                { "timed-exit", 0, 0, G_OPTION_ARG_NONE, &do_timed_exit, N_("Exit after a time (for debugging)"), NULL },
-                { "version", 0, 0, G_OPTION_ARG_NONE, &print_version, N_("Print GDM version"), NULL },
+    GMainLoop *main_loop;
+    GOptionContext *context;
+    GError *error = NULL;
+    gboolean res;
+    static gboolean do_timed_exit = FALSE;
+    static gboolean print_version = FALSE;
+    static gboolean fatal_warnings = FALSE;
+    static GOptionEntry entries[] = {
+        { "fatal-warnings", 0, 0, G_OPTION_ARG_NONE, &fatal_warnings, N_("Make all warnings fatal"), NULL },
+        { "timed-exit", 0, 0, G_OPTION_ARG_NONE, &do_timed_exit, N_("Exit after a time (for debugging)"), NULL },
+        { "version", 0, 0, G_OPTION_ARG_NONE, &print_version, N_("Print GDM version"), NULL },
 
-                { NULL }
-        };
+        { NULL }
+    };
 
-        block_sigusr1 ();
+    block_sigusr1 ();
 
-        bindtextdomain (GETTEXT_PACKAGE, GNOMELOCALEDIR);
-        textdomain (GETTEXT_PACKAGE);
-        setlocale (LC_ALL, "");
+    bindtextdomain (GETTEXT_PACKAGE, GNOMELOCALEDIR);
+    textdomain (GETTEXT_PACKAGE);
+    setlocale (LC_ALL, "");
 
-        context = g_option_context_new (_("GNOME Display Manager"));
-        g_option_context_add_main_entries (context, entries, NULL);
+    context = g_option_context_new (_("GNOME Display Manager"));
+    g_option_context_add_main_entries (context, entries, NULL);
 
-        error = NULL;
-        res = g_option_context_parse (context, &argc, &argv, &error);
-        g_option_context_free (context);
-        if (! res) {
-                g_printerr ("Failed to parse options: %s\n", error->message);
-                g_error_free (error);
-                return EXIT_FAILURE;
-        }
+    error = NULL;
+    res = g_option_context_parse (context, &argc, &argv, &error);
+    g_option_context_free (context);
+    if (!res) {
+        g_printerr ("Failed to parse options: %s\n", error->message);
+        g_error_free (error);
+        return EXIT_FAILURE;
+    }
 
-        if (print_version) {
-                g_print ("GDM %s\n", VERSION);
-                return EXIT_SUCCESS;
-        }
-
-        /* XDM compliant error message */
-        if (getuid () != 0) {
-                /* make sure the pid file doesn't get wiped */
-                g_printerr ("%s\n", _("Only the root user can run GDM"));
-                return EXIT_FAILURE;
-        }
-
-        if (fatal_warnings) {
-                GLogLevelFlags fatal_mask;
-
-                fatal_mask = g_log_set_always_fatal (G_LOG_FATAL_MASK);
-                fatal_mask |= G_LOG_LEVEL_WARNING | G_LOG_LEVEL_CRITICAL;
-                g_log_set_always_fatal (fatal_mask);
-        }
-
-        gdm_log_init ();
-
-        settings = gdm_settings_new ();
-        if (! gdm_settings_direct_init (settings, DATADIR "/gdm/gdm.schemas", "/")) {
-                g_warning ("Unable to initialize settings");
-                return EXIT_FAILURE;
-        }
-
-        gdm_log_set_debug (is_debug_set ());
-
-        gdm_daemon_ensure_dirs ();
-
-        /* Connect to the bus, own the name and start the manager */
-        bus_reconnect ();
-
-        /* pid file */
-        delete_pid ();
-        write_pid ();
-
-        g_chdir ("/");
-
-        main_loop = g_main_loop_new (NULL, FALSE);
-
-        g_unix_signal_add (SIGTERM, on_shutdown_signal_cb, main_loop);
-        g_unix_signal_add (SIGINT, on_shutdown_signal_cb, main_loop);
-        g_unix_signal_add (SIGHUP, on_sighup_cb, NULL);
-
-        if (do_timed_exit) {
-                g_timeout_add_seconds (30, (GSourceFunc) timed_exit_cb, main_loop);
-        }
-
-        g_main_loop_run (main_loop);
-
-        g_debug ("GDM finished, cleaning up...");
-
-        g_clear_object (&manager);
-        g_clear_object (&settings);
-
-        gdm_settings_direct_shutdown ();
-        gdm_log_shutdown ();
-
-        g_main_loop_unref (main_loop);
-
+    if (print_version) {
+        g_print ("GDM %s\n", VERSION);
         return EXIT_SUCCESS;
+    }
+
+    /* XDM compliant error message */
+    if (getuid () != 0) {
+        /* make sure the pid file doesn't get wiped */
+        g_printerr ("%s\n", _("Only the root user can run GDM"));
+        return EXIT_FAILURE;
+    }
+
+    if (fatal_warnings) {
+        GLogLevelFlags fatal_mask;
+
+        fatal_mask = g_log_set_always_fatal (G_LOG_FATAL_MASK);
+        fatal_mask |= G_LOG_LEVEL_WARNING | G_LOG_LEVEL_CRITICAL;
+        g_log_set_always_fatal (fatal_mask);
+    }
+
+    gdm_log_init ();
+
+    settings = gdm_settings_new ();
+    if (!gdm_settings_direct_init (settings, DATADIR "/gdm/gdm.schemas", "/")) {
+        g_warning ("Unable to initialize settings");
+        return EXIT_FAILURE;
+    }
+
+    gdm_log_set_debug (is_debug_set ());
+
+    gdm_daemon_ensure_dirs ();
+
+    /* Connect to the bus, own the name and start the manager */
+    bus_reconnect ();
+
+    /* pid file */
+    delete_pid ();
+    write_pid ();
+
+    g_chdir ("/");
+
+    main_loop = g_main_loop_new (NULL, FALSE);
+
+    g_unix_signal_add (SIGTERM, on_shutdown_signal_cb, main_loop);
+    g_unix_signal_add (SIGINT, on_shutdown_signal_cb, main_loop);
+    g_unix_signal_add (SIGHUP, on_sighup_cb, NULL);
+
+    if (do_timed_exit) {
+        g_timeout_add_seconds (30, (GSourceFunc) timed_exit_cb, main_loop);
+    }
+
+    g_main_loop_run (main_loop);
+
+    g_debug ("GDM finished, cleaning up...");
+
+    g_clear_object (&manager);
+    g_clear_object (&settings);
+
+    gdm_settings_direct_shutdown ();
+    gdm_log_shutdown ();
+
+    g_main_loop_unref (main_loop);
+
+    return EXIT_SUCCESS;
 }
 
 static void
@@ -315,7 +316,7 @@ on_name_acquired (GDBusConnection *bus,
                   const char      *name,
                   gpointer         user_data)
 {
-        g_debug ("Successfully connected to D-Bus");
+    g_debug ("Successfully connected to D-Bus");
 }
 
 static void
@@ -323,51 +324,51 @@ on_name_lost (GDBusConnection *bus,
               const char      *name,
               gpointer         user_data)
 {
-        g_debug ("Lost GDM name on bus");
+    g_debug ("Lost GDM name on bus");
 
-        bus_connection_closed ();
+    bus_connection_closed ();
 }
 
 static gboolean
 bus_reconnect ()
 {
-        GDBusConnection *bus;
-        gboolean         ret;
-        gboolean         remote_login_enabled;
-        gboolean         show_local_greeter;
+    GDBusConnection *bus;
+    gboolean ret;
+    gboolean remote_login_enabled;
+    gboolean show_local_greeter;
 
-        ret = TRUE;
+    ret = TRUE;
 
-        bus = get_system_bus ();
-        if (bus == NULL) {
-                goto out;
-        }
+    bus = get_system_bus ();
+    if (bus == NULL) {
+        goto out;
+    }
 
-        manager = gdm_manager_new ();
-        if (manager == NULL) {
-                g_warning ("Could not construct manager object");
-                exit (EXIT_FAILURE);
-        }
+    manager = gdm_manager_new ();
+    if (manager == NULL) {
+        g_warning ("Could not construct manager object");
+        exit (EXIT_FAILURE);
+    }
 
-        show_local_greeter = TRUE;
-        gdm_settings_direct_get_boolean (GDM_KEY_SHOW_LOCAL_GREETER, &show_local_greeter);
-        gdm_manager_set_show_local_greeter (manager, show_local_greeter);
+    show_local_greeter = TRUE;
+    gdm_settings_direct_get_boolean (GDM_KEY_SHOW_LOCAL_GREETER, &show_local_greeter);
+    gdm_manager_set_show_local_greeter (manager, show_local_greeter);
 
-        remote_login_enabled = FALSE;
-        gdm_settings_direct_get_boolean (GDM_KEY_REMOTE_LOGIN_ENABLE, &remote_login_enabled);
-        gdm_manager_set_remote_login_enabled (manager, remote_login_enabled);
+    remote_login_enabled = FALSE;
+    gdm_settings_direct_get_boolean (GDM_KEY_REMOTE_LOGIN_ENABLE, &remote_login_enabled);
+    gdm_manager_set_remote_login_enabled (manager, remote_login_enabled);
 
-        gdm_manager_start (manager);
+    gdm_manager_start (manager);
 
-        name_id = g_bus_own_name_on_connection (bus,
-                                                GDM_DBUS_NAME,
-                                                G_BUS_NAME_OWNER_FLAGS_NONE,
-                                                on_name_acquired,
-                                                on_name_lost,
-                                                NULL,
-                                                NULL);
+    name_id = g_bus_own_name_on_connection (bus,
+                                            GDM_DBUS_NAME,
+                                            G_BUS_NAME_OWNER_FLAGS_NONE,
+                                            on_name_acquired,
+                                            on_name_lost,
+                                            NULL,
+                                            NULL);
 
-        ret = FALSE;
- out:
-        return ret;
+    ret = FALSE;
+out:
+    return ret;
 }

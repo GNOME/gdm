@@ -27,11 +27,11 @@
 #include "gdm-pam-extensions-common.h"
 
 typedef struct {
-        GdmPamExtensionMessage header;
+    GdmPamExtensionMessage header;
 
-        const char protocol_name[64];
-        unsigned int version;
-        char *json;
+    const char protocol_name[64];
+    unsigned int version;
+    char *json;
 } GdmPamExtensionJSONProtocol;
 
 #define GDM_PAM_EXTENSION_CUSTOM_JSON "org.gnome.DisplayManager.UserVerifier.CustomJSON"
@@ -42,19 +42,19 @@ init_json_protocol_base (GdmPamExtensionJSONProtocol *protocol,
                          const char                  *proto_name,
                          unsigned int                 proto_version)
 {
-        bool type_found;
-        size_t proto_len;
+    bool type_found;
+    size_t proto_len;
 
-        type_found = gdm_pam_extension_look_up_type (GDM_PAM_EXTENSION_CUSTOM_JSON,
-                                                     &protocol->header.type);
-        assert (type_found);
+    type_found = gdm_pam_extension_look_up_type (GDM_PAM_EXTENSION_CUSTOM_JSON,
+                                                 &protocol->header.type);
+    assert (type_found);
 
-        proto_len = strnlen (proto_name, sizeof (protocol->protocol_name) - 1);
+    proto_len = strnlen (proto_name, sizeof (protocol->protocol_name) - 1);
 
-        protocol->header.length = htobe32 (GDM_PAM_EXTENSION_CUSTOM_JSON_SIZE);
-        memcpy ((char *) protocol->protocol_name, proto_name, proto_len);
-        ((char *) protocol->protocol_name)[proto_len] = '\0';
-        protocol->version = proto_version;
+    protocol->header.length = htobe32 (GDM_PAM_EXTENSION_CUSTOM_JSON_SIZE);
+    memcpy ((char *) protocol->protocol_name, proto_name, proto_len);
+    ((char *) protocol->protocol_name)[proto_len] = '\0';
+    protocol->version = proto_version;
 }
 
 static inline void
@@ -63,8 +63,8 @@ gdm_pam_extension_custom_json_request_init (GdmPamExtensionJSONProtocol *request
                                             unsigned int                 proto_version,
                                             const char                  *json_str)
 {
-        init_json_protocol_base (request, proto_name, proto_version);
-        request->json = (char *) json_str;
+    init_json_protocol_base (request, proto_name, proto_version);
+    request->json = (char *) json_str;
 }
 
 static inline void
@@ -72,27 +72,28 @@ gdm_pam_extension_custom_json_response_init (GdmPamExtensionJSONProtocol *respon
                                              const char                  *proto_name,
                                              unsigned int                 proto_version)
 {
-        init_json_protocol_base (response, proto_name, proto_version);
-        response->json = NULL;
+    init_json_protocol_base (response, proto_name, proto_version);
+    response->json = NULL;
 }
 
 static inline GdmPamExtensionJSONProtocol *
 gdm_pam_extension_reply_to_custom_json_response (const struct pam_response *reply)
 {
-        return (GdmPamExtensionJSONProtocol *) (void *) reply->resp;
+    return (GdmPamExtensionJSONProtocol *) (void *) reply->resp;
 }
 
 static inline void
 gdm_pam_extension_custom_json_response_free (GdmPamExtensionJSONProtocol *response)
 {
-        if (response == NULL)
-                return;
+    if (response == NULL) {
+        return;
+    }
 
-        if (response->json != NULL) {
-                gdm_pam_extension_zero_buffer (response->json, strlen (response->json));
-                free (response->json);
-        }
-        free (response);
+    if (response->json != NULL) {
+        gdm_pam_extension_zero_buffer (response->json, strlen (response->json));
+        free (response->json);
+    }
+    free (response);
 }
 
 #ifdef __G_LIB_H__

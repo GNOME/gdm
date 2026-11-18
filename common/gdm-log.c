@@ -44,24 +44,24 @@ static gboolean debug_enabled = FALSE;
 static gint
 get_syslog_priority_from_log_level (GLogLevelFlags log_level)
 {
-        switch (log_level & G_LOG_LEVEL_MASK) {
-        case G_LOG_FLAG_FATAL:
-                return LOG_EMERG;
-        case G_LOG_LEVEL_ERROR:
-                /* fatal error - a critical error, in the syslog world */
-                return LOG_CRIT;
-        case G_LOG_LEVEL_CRITICAL:
-                /* critical warning - an error, in the syslog world */
-                return LOG_ERR;
-        case G_LOG_LEVEL_WARNING:
-        case G_LOG_LEVEL_MESSAGE:
-                return LOG_NOTICE;
-        case G_LOG_LEVEL_INFO:
-                return LOG_INFO;
-        case G_LOG_LEVEL_DEBUG:
-        default:
-                return LOG_DEBUG;
-        }
+    switch (log_level & G_LOG_LEVEL_MASK) {
+    case G_LOG_FLAG_FATAL:
+        return LOG_EMERG;
+    case G_LOG_LEVEL_ERROR:
+        /* fatal error - a critical error, in the syslog world */
+        return LOG_CRIT;
+    case G_LOG_LEVEL_CRITICAL:
+        /* critical warning - an error, in the syslog world */
+        return LOG_ERR;
+    case G_LOG_LEVEL_WARNING:
+    case G_LOG_LEVEL_MESSAGE:
+        return LOG_NOTICE;
+    case G_LOG_LEVEL_INFO:
+        return LOG_INFO;
+    case G_LOG_LEVEL_DEBUG:
+    default:
+        return LOG_DEBUG;
+    }
 }
 
 static void
@@ -70,76 +70,79 @@ gdm_log_default_handler (const gchar    *log_domain,
                          const gchar    *message,
                          gpointer        unused_data)
 {
-        int priority;
+    int priority;
 
-        gdm_log_init ();
+    gdm_log_init ();
 
-        if ((log_level & G_LOG_LEVEL_MASK) == G_LOG_LEVEL_DEBUG &&
-            !debug_enabled) {
-                return;
-        }
+    if ((log_level & G_LOG_LEVEL_MASK) == G_LOG_LEVEL_DEBUG &&
+        !debug_enabled) {
+        return;
+    }
 
-        /* Process the message prefix and priority */
-        priority = get_syslog_priority_from_log_level (log_level);
+    /* Process the message prefix and priority */
+    priority = get_syslog_priority_from_log_level (log_level);
 
-        if (is_sd_booted) {
-                fprintf (stderr,
-                         "<%d>%s%s%s\n",
-                         priority,
-                         log_domain != NULL? log_domain : "",
-                         log_domain != NULL? ": " : "",
-                         message);
-                fflush (stderr);
-        } else {
-                syslog (priority,
-                        "%s%s%s\n",
-                        log_domain != NULL? log_domain : "",
-                        log_domain != NULL? ": " : "",
-                        message);
-        }
+    if (is_sd_booted) {
+        fprintf (stderr,
+                 "<%d>%s%s%s\n",
+                 priority,
+                 log_domain != NULL? log_domain : "",
+                 log_domain != NULL? ": " : "",
+                 message);
+        fflush (stderr);
+    } else {
+        syslog (priority,
+                "%s%s%s\n",
+                log_domain != NULL? log_domain : "",
+                log_domain != NULL? ": " : "",
+                message);
+    }
 }
 
 void
 gdm_log_toggle_debug (void)
 {
-        gdm_log_set_debug (!debug_enabled);
+    gdm_log_set_debug (!debug_enabled);
 }
 
 void
 gdm_log_set_debug (gboolean debug)
 {
-        g_assert (initialized);
-        if (debug_enabled == debug) {
-                return;
-        }
+    g_assert (initialized);
+    if (debug_enabled == debug) {
+        return;
+    }
 
-        if (debug) {
-                debug_enabled = debug;
-                g_debug ("Enabling debugging");
-        } else {
-                g_debug ("Disabling debugging");
-                debug_enabled = debug;
-        }
+    if (debug) {
+        debug_enabled = debug;
+        g_debug ("Enabling debugging");
+    } else {
+        g_debug ("Disabling debugging");
+        debug_enabled = debug;
+    }
 }
 
 void
 gdm_log_init (void)
 {
-        if (initialized)
-                return;
+    if (initialized) {
+        return;
+    }
 
-        initialized = TRUE;
+    initialized = TRUE;
 
-        g_log_set_default_handler (gdm_log_default_handler, NULL);
+    g_log_set_default_handler (gdm_log_default_handler, NULL);
 }
 
 void
 gdm_log_shutdown (void)
 {
-        if (!initialized)
-                return;
-        if (!is_sd_booted)
-                closelog ();
-        initialized = FALSE;
+    if (!initialized) {
+        return;
+    }
+    if (!is_sd_booted) {
+        closelog ();
+    }
+    initialized = FALSE;
 }
 
