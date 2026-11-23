@@ -434,19 +434,18 @@ udev_is_settled (GdmLocalDisplayFactory *factory)
     while (node != NULL) {
         GUdevDevice *device = node->data;
         GList *next_node = node->next;
-        const gchar *id_path = g_udev_device_get_property (device, "ID_PATH");
         g_autoptr (GUdevDevice) platform_device = NULL;
         g_autoptr (GUdevDevice) pci_device = NULL;
         gboolean boot_display;
 
-        if (g_strrstr (id_path, "platform-simple-framebuffer") != NULL) {
-            node = next_node;
-            continue;
-        }
-
         platform_device = g_udev_device_get_parent_with_subsystem (device, "platform", NULL);
 
         if (platform_device != NULL) {
+            if (g_strcmp0 (g_udev_device_get_driver (platform_device), "simple-framebuffer") == 0) {
+                node = next_node;
+                continue;
+            }
+
             g_debug ("GdmLocalDisplayFactory: Found embedded platform graphics, proceeding.");
             factory->seat0_has_platform_graphics = TRUE;
             is_settled = TRUE;
