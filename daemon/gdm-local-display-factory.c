@@ -392,6 +392,31 @@ lookup_managed_display_by_seat_id (const char *id,
 
 #ifdef HAVE_UDEV
 static gboolean
+card_has_display_connector (GUdevClient *client,
+                            GUdevDevice *card)
+{
+    g_autoptr (GUdevEnumerator) enumerator = NULL;
+    g_autofree char *pattern = NULL;
+    g_autolist (GUdevDevice) connectors = NULL;
+    GList *node;
+
+    /* Older kernels expose cardN-<type>-<index> without a connector DEVTYPE. */
+    pattern = g_strconcat (g_udev_device_get_name (card), "-*", NULL);
+    enumerator = g_udev_enumerator_new (client);
+    g_udev_enumerator_add_match_subsystem (enumerator, "drm");
+    g_udev_enumerator_add_match_name (enumerator, pattern);
+    connectors = g_udev_enumerator_execute (enumerator);
+
+    for (node = connectors; node != NULL; node = node->next) {
+        if (g_strrstr (g_udev_device_get_name (node->data), "-Writeback-") == NULL) {
+            return TRUE;
+        }
+    }
+
+    return FALSE;
+}
+
+static gboolean
 udev_is_settled (GdmLocalDisplayFactory *factory)
 {
     g_autoptr (GUdevEnumerator) enumerator = NULL;
@@ -422,6 +447,7 @@ udev_is_settled (GdmLocalDisplayFactory *factory)
 
     g_udev_enumerator_add_match_name (enumerator, "card*");
     g_udev_enumerator_add_match_tag (enumerator, "master-of-seat");
+    g_udev_enumerator_add_match_property (enumerator, "DEVTYPE", "drm_minor");
     g_udev_enumerator_add_match_subsystem (enumerator, "drm");
 
     devices = g_udev_enumerator_execute (enumerator);
@@ -440,16 +466,10 @@ udev_is_settled (GdmLocalDisplayFactory *factory)
 
         platform_device = g_udev_device_get_parent_with_subsystem (device, "platform", NULL);
 
-        if (platform_device != NULL) {
-            if (g_strcmp0 (g_udev_device_get_driver (platform_device), "simple-framebuffer") == 0) {
-                node = next_node;
-                continue;
-            }
-
-            g_debug ("GdmLocalDisplayFactory: Found embedded platform graphics, proceeding.");
-            factory->seat0_has_platform_graphics = TRUE;
-            is_settled = TRUE;
-            break;
+        if (platform_device != NULL &&
+            g_strcmp0 (g_udev_device_get_driver (platform_device), "simple-framebuffer") == 0) {
+            node = next_node;
+            continue;
         }
 
         pci_device = g_udev_device_get_parent_with_subsystem (device, "pci", NULL);
@@ -472,6 +492,14 @@ udev_is_settled (GdmLocalDisplayFactory *factory)
         if (boot_display == 1) {
             g_debug ("GdmLocalDisplayFactory: Found primary graphics adapter, proceeding.");
             factory->seat0_has_boot_up_graphics = TRUE;
+            is_settled = TRUE;
+            break;
+        }
+
+        if (platform_device != NULL && card_has_display_connector (factory->gudev_client, device)) {
+            g_debug ("GdmLocalDisplayFactory: Found display connector on platform graphics card %s, proceeding.",
+                     g_udev_device_get_name (device));
+            factory->seat0_has_platform_graphics = TRUE;
             is_settled = TRUE;
             break;
         }
