@@ -1,7 +1,7 @@
 project('gdm', 'c',
   version: '51.0',
   license: 'GPL2+',
-  meson_version: '>= 0.57',
+  meson_version: '>= 0.58',
 )
 
 # Modules
@@ -87,7 +87,7 @@ else
 endif
 
 nologin_program = find_program('nologin', required: false)
-nologin_path = nologin_program.found()? nologin_program.path() : '/sbin/nologin'
+nologin_path = nologin_program.found()? nologin_program.full_path() : '/sbin/nologin'
 
 # Plymouth
 plymouth_dep = dependency('ply-boot-client', required: get_option('plymouth'))
