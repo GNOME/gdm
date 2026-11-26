@@ -878,12 +878,9 @@ load_env_file (GFile *file,
         gchar *line, *p;
         gchar *var, *var_end;
         gchar *expanded;
-        char *filename;
         int i;
 
-        filename = g_file_get_path (file);
-        g_debug ("Loading env vars from %s\n", filename);
-        g_free (filename);
+        g_debug ("Loading env vars from %s\n", g_file_peek_path (file));
 
         if (g_file_load_contents (file, NULL, &contents, NULL, NULL, NULL)) {
                 lines = g_strsplit (contents, "\n", -1);
