@@ -195,31 +195,28 @@ copy_environment_to_hash (GdmSessionWorkerJob *job,
         }
 }
 
-static GPtrArray *
+static char **
 get_job_arguments (GdmSessionWorkerJob *job,
                    const char          *name)
 {
-        g_autoptr(GPtrArray) args = NULL;
+        g_autoptr(GStrvBuilder) args = NULL;
         g_autoptr(GError) error = NULL;
         g_auto(GStrv) argv = NULL;
         int         i;
 
-        args = NULL;
         if (!g_shell_parse_argv (job->command, NULL, &argv, &error)) {
                 g_warning ("Could not parse command: %s", error->message);
                 return NULL;
         }
 
-        args = g_ptr_array_new_with_free_func (g_free);
-        g_ptr_array_add (args, g_strdup (argv[0]));
-        g_ptr_array_add (args, g_strdup (name));
+        args = g_strv_builder_new ();
+        g_strv_builder_add (args, argv[0]);
+        g_strv_builder_add (args, name);
         for (i = 1; argv[i] != NULL; i++) {
-                g_ptr_array_add (args, g_strdup (argv[i]));
+                g_strv_builder_add (args, argv[i]);
         }
 
-        g_ptr_array_add (args, NULL);
-
-        return g_steal_pointer (&args);
+        return g_strv_builder_end (args);
 }
 
 static GPtrArray *
@@ -252,7 +249,7 @@ gdm_session_worker_job_spawn (GdmSessionWorkerJob *session_worker_job,
                               const char          *name)
 {
         g_autoptr(GError) error = NULL;
-        g_autoptr(GPtrArray) args = NULL;
+        g_auto(GStrv) args = NULL;
         g_autoptr(GPtrArray) env = NULL;
         gboolean         ret;
 
@@ -267,7 +264,7 @@ gdm_session_worker_job_spawn (GdmSessionWorkerJob *session_worker_job,
         env = get_job_environment (session_worker_job);
 
         ret = g_spawn_async_with_pipes (NULL,
-                                        (char **) args->pdata,
+                                        args,
                                         (char **)env->pdata,
                                         G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD | G_SPAWN_FILE_AND_ARGV_ZERO,
                                         (GSpawnChildSetupFunc)session_worker_job_child_setup,
