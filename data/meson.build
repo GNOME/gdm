@@ -15,7 +15,7 @@ configure_file(
   output: gdm_custom_conf.split('/')[-1],
   copy: true,
   install_mode: 'rw-r--r--',
-  install_dir: run_command(find_program('dirname'), gdm_custom_conf).stdout().strip(),
+  install_dir: fs.parent(gdm_custom_conf),
 )
 
 # GSettings schema

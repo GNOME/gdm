@@ -5,6 +5,7 @@ project('gdm', 'c',
 )
 
 # Modules
+fs = import('fs')
 gnome = import('gnome')
 pkgconfig = import('pkgconfig')
 i18n = import('i18n')
@@ -154,8 +155,7 @@ distro_autodetect_map = {
 distro = get_option('distro')
 if distro == 'none'
   foreach _file, _pam_conf : distro_autodetect_map
-    distro_check = run_command('test', '-f', _file)
-    if distro_check.returncode() == 0
+    if fs.exists(_file)
       distro = _pam_conf
     endif
   endforeach
