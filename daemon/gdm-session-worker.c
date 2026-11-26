@@ -2980,25 +2980,21 @@ gdm_session_worker_handle_open (GdmDBusWorker         *object,
 static char **
 filter_extensions (const char * const *extensions)
 {
-        g_autoptr(GPtrArray) array = NULL;
-        g_auto(GStrv) filtered_extensions = NULL;
+        g_autoptr(GStrvBuilder) builder = NULL;
         size_t i, j;
 
-        array = g_ptr_array_new_with_free_func (g_free);
+        builder = g_strv_builder_new ();
 
         for (i = 0; extensions[i] != NULL; i++) {
                 for (j = 0; gdm_supported_pam_extensions[j] != NULL; j++) {
                         if (g_strcmp0 (extensions[i], gdm_supported_pam_extensions[j]) == 0) {
-                                g_ptr_array_add (array, g_strdup (gdm_supported_pam_extensions[j]));
+                                g_strv_builder_add (builder, gdm_supported_pam_extensions[j]);
                                 break;
                         }
                 }
         }
-        g_ptr_array_add (array, NULL);
 
-        filtered_extensions = g_strdupv ((char **) array->pdata);
-
-        return g_steal_pointer (&filtered_extensions);
+        return g_strv_builder_end (builder);
 }
 
 static gboolean
