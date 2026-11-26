@@ -257,7 +257,7 @@ gdm_session_worker_job_spawn (GdmSessionWorkerJob *session_worker_job,
         gboolean         ret;
 
         g_debug ("GdmSessionWorkerJob: Running session_worker_job process: %s %s",
-                 name != NULL? name : "", session_worker_job->command);
+                 name, session_worker_job->command);
 
         args = get_job_arguments (session_worker_job, name);
 
@@ -306,6 +306,7 @@ gdm_session_worker_job_start (GdmSessionWorkerJob *session_worker_job,
         gboolean res;
 
         g_return_val_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job), FALSE);
+        g_return_val_if_fail (name != NULL, FALSE);
 
         g_debug ("GdmSessionWorkerJob: Starting worker...");
 
