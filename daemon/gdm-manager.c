@@ -2726,8 +2726,7 @@ gdm_manager_dispose (GObject *object)
         g_list_foreach (manager->user_sessions,
                         (GFunc) gdm_session_close,
                         NULL);
-        g_list_free_full (manager->user_sessions, (GDestroyNotify) g_object_unref);
-        manager->user_sessions = NULL;
+        g_clear_list (&manager->user_sessions, g_object_unref);
 
         g_signal_handlers_disconnect_by_func (G_OBJECT (manager->display_store),
                                               G_CALLBACK (on_display_added),
