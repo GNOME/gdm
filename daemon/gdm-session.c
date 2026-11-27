@@ -2361,8 +2361,7 @@ worker_exited (GdmSessionWorkerJob    *job,
         g_object_unref (conversation->job);
 
         if (conversation->is_stopping) {
-                g_object_unref (conversation->job);
-                conversation->job = NULL;
+                g_clear_object (&conversation->job);
         }
 
         free_conversation (conversation);
@@ -2400,8 +2399,7 @@ worker_died (GdmSessionWorkerJob    *job,
         g_object_unref (conversation->job);
 
         if (conversation->is_stopping) {
-                g_object_unref (conversation->job);
-                conversation->job = NULL;
+                g_clear_object (&conversation->job);
         }
 
         free_conversation (conversation);
@@ -2533,8 +2531,7 @@ gdm_session_start_conversation (GdmSession *self,
                 }
                 g_debug ("GdmSession: stopping old conversation %s", service_name);
                 gdm_session_worker_job_stop_now (conversation->job);
-                g_object_unref (conversation->job);
-                conversation->job = NULL;
+                g_clear_object (&conversation->job);
         }
 
         g_debug ("GdmSession: starting conversation %s for session (%p)", service_name, self);
