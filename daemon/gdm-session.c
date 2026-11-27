@@ -470,8 +470,7 @@ load_key_file_for_file (GdmSession   *self,
                         g_debug ("GdmSession: %s", error->message);
                         g_error_free (error);
                 }
-                g_key_file_free (key_file);
-                key_file = NULL;
+                g_clear_pointer (&key_file, g_key_file_free);
         }
 
         g_strfreev (search_dirs);
@@ -545,8 +544,7 @@ get_session_command_for_file (GdmSession  *self,
                                       NULL);
         if (exec != NULL) {
                 res = is_prog_in_path (exec);
-                g_free (exec);
-                exec = NULL;
+                g_clear_pointer (&exec, g_free);
 
                 if (! res) {
                         g_debug ("GdmSession: Command not found: %s",
@@ -742,14 +740,9 @@ gdm_session_select_user (GdmSession *self,
         g_free (self->selected_user);
         self->selected_user = g_strdup (text);
 
-        g_free (self->saved_session);
-        self->saved_session = NULL;
-
-        g_free (self->saved_session_type);
-        self->saved_session_type = NULL;
-
-        g_free (self->saved_language);
-        self->saved_language = NULL;
+        g_clear_pointer (&self->saved_session, g_free);
+        g_clear_pointer (&self->saved_session_type, g_free);
+        g_clear_pointer (&self->saved_language, g_free);
 }
 
 static void
@@ -1132,8 +1125,7 @@ worker_on_saved_session_name_read (GdmDBusWorker          *worker,
         if (! get_session_command_for_name (self, session_name, self->saved_session_type, NULL)) {
                 /* ignore sessions that don't exist */
                 g_debug ("GdmSession: not using invalid .dmrc session: %s", session_name);
-                g_free (self->saved_session);
-                self->saved_session = NULL;
+                g_clear_pointer (&self->saved_session, g_free);
                 update_session_type (self);
         } else {
                 if (strcmp (session_name,
@@ -3230,17 +3222,10 @@ do_reset (GdmSession *self)
 
         free_pending_worker_connections (self);
 
-        g_free (self->selected_user);
-        self->selected_user = NULL;
-
-        g_free (self->selected_session);
-        self->selected_session = NULL;
-
-        g_free (self->saved_session);
-        self->saved_session = NULL;
-
-        g_free (self->saved_language);
-        self->saved_language = NULL;
+        g_clear_pointer (&self->selected_user, g_free);
+        g_clear_pointer (&self->selected_session, g_free);
+        g_clear_pointer (&self->saved_session, g_free);
+        g_clear_pointer (&self->saved_language, g_free);
 
         g_hash_table_remove_all (self->environment);
 
@@ -3828,20 +3813,11 @@ gdm_session_dispose (GObject *object)
                          g_hash_table_unref);
         g_clear_object (&self->greeter_interface);
 
-        g_free (self->display_hostname);
-        self->display_hostname = NULL;
-
-        g_free (self->display_device);
-        self->display_device = NULL;
-
-        g_free (self->display_seat_id);
-        self->display_seat_id = NULL;
-
-        g_strfreev (self->conversation_environment);
-        self->conversation_environment = NULL;
-
-        g_free (self->session_id_of_caller);
-        self->session_id_of_caller = NULL;
+        g_clear_pointer (&self->display_hostname, g_free);
+        g_clear_pointer (&self->display_device, g_free);
+        g_clear_pointer (&self->display_seat_id, g_free);
+        g_clear_pointer (&self->conversation_environment, g_strfreev);
+        g_clear_pointer (&self->session_id_of_caller, g_free);
 
         if (self->worker_server != NULL) {
                 g_dbus_server_stop (self->worker_server);
@@ -3853,10 +3829,7 @@ gdm_session_dispose (GObject *object)
                 g_clear_object (&self->outside_server);
         }
 
-        if (self->environment != NULL) {
-                g_hash_table_destroy (self->environment);
-                self->environment = NULL;
-        }
+        g_clear_pointer (&self->environment, g_hash_table_destroy);
 
         G_OBJECT_CLASS (gdm_session_parent_class)->dispose (object);
 }
