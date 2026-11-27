@@ -930,9 +930,7 @@ gdm_launch_environment_finalize (GObject *object)
 
         gdm_launch_environment_stop (launch_environment);
 
-        if (launch_environment->session) {
-                g_object_unref (launch_environment->session);
-        }
+        g_clear_object (&launch_environment->session);
 
         g_free (launch_environment->session_name);
         g_free (launch_environment->preferred_user_name);
