@@ -128,9 +128,7 @@ gdm_session_settings_finalize (GObject *object)
 
         settings = GDM_SESSION_SETTINGS (object);
 
-        if (settings->user != NULL) {
-                g_object_unref (settings->user);
-        }
+        g_clear_object (&settings->user);
 
         g_free (settings->session_name);
         g_free (settings->language_name);
