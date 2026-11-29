@@ -693,11 +693,7 @@ try_run_distro_hook (GdmConfigCommand   config_command,
                          distro_hook);
             return FALSE;
         } else {
-#if GLIB_CHECK_VERSION (2, 70, 0)
             g_spawn_check_wait_status (exit_status, &local_error);
-#else
-            g_spawn_check_exit_status (exit_status, &local_error);
-#endif
         }
     }
 
@@ -1342,11 +1338,7 @@ update_dconf (GError **error)
         return FALSE;
     }
 
-#if GLIB_CHECK_VERSION (2, 70, 0)
     return g_spawn_check_wait_status (exit_code, error);
-#else
-    return g_spawn_check_exit_status (exit_code, error);
-#endif
 }
 
 static gboolean
