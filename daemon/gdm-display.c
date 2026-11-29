@@ -211,7 +211,7 @@ gdm_display_is_initial (GdmDisplay  *self,
     return TRUE;
 }
 
-static gboolean
+static void
 finish_idle (GdmDisplay *self)
 {
     GdmDisplayPrivate *priv;
@@ -220,7 +220,6 @@ finish_idle (GdmDisplay *self)
     priv->finish_idle_id = 0;
     /* finish may end up finalizing object */
     gdm_display_finish (self);
-    return FALSE;
 }
 
 static void
@@ -230,7 +229,7 @@ queue_finish (GdmDisplay *self)
 
     priv = gdm_display_get_instance_private (self);
     if (priv->finish_idle_id == 0) {
-        priv->finish_idle_id = g_idle_add ((GSourceFunc) finish_idle, self);
+        priv->finish_idle_id = g_idle_add_once ((GSourceOnceFunc) finish_idle, self);
     }
 }
 

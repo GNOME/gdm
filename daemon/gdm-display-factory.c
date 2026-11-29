@@ -85,7 +85,7 @@ purge_display (char       *id,
     }
 }
 
-static gboolean
+static void
 purge_displays (GdmDisplayFactory *factory)
 {
     GdmDisplayFactoryPrivate *priv;
@@ -95,8 +95,6 @@ purge_displays (GdmDisplayFactory *factory)
     gdm_display_store_foreach_remove (priv->display_store,
                                       (GdmDisplayStoreFunc) purge_display,
                                       NULL);
-
-    return G_SOURCE_REMOVE;
 }
 
 void
@@ -108,7 +106,7 @@ gdm_display_factory_queue_purge_displays (GdmDisplayFactory *factory)
 
     priv = gdm_display_factory_get_instance_private (factory);
     if (priv->purge_displays_id == 0) {
-        priv->purge_displays_id = g_idle_add ((GSourceFunc) purge_displays, factory);
+        priv->purge_displays_id = g_idle_add_once ((GSourceOnceFunc) purge_displays, factory);
     }
 }
 

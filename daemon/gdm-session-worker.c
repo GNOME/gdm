@@ -2884,7 +2884,7 @@ get_state_name (int state)
     return name;
 }
 
-static gboolean
+static void
 state_change_idle (GdmSessionWorker *worker)
 {
     int new_state;
@@ -2921,7 +2921,6 @@ state_change_idle (GdmSessionWorker *worker)
     default:
         g_assert_not_reached ();
     }
-    return FALSE;
 }
 
 static void
@@ -2931,7 +2930,7 @@ queue_state_change (GdmSessionWorker *worker)
         return;
     }
 
-    worker->state_change_idle_id = g_idle_add ((GSourceFunc) state_change_idle, worker);
+    worker->state_change_idle_id = g_idle_add_once ((GSourceOnceFunc) state_change_idle, worker);
 }
 
 static gboolean
