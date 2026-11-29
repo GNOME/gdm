@@ -49,7 +49,7 @@ pam_extensions_supported = cc.has_header_symbol(
   'security/pam_appl.h', 'PAM_BINARY_PROMPT',
   dependencies: libpam_dep)
 
-glib_min_version = '2.68.0'
+glib_min_version = '2.78.0'
 
 glib_dep = dependency('glib-2.0', version: '>=' + glib_min_version)
 gobject_dep = dependency('gobject-2.0', version: '>=' + glib_min_version)
