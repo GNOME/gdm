@@ -2256,7 +2256,7 @@ load_lang_config_file (GdmSession *self)
         return;
     }
 
-    re = g_regex_new ("(?P<key>(LANG|LANGUAGE|LC_CTYPE|LC_NUMERIC|LC_TIME|LC_COLLATE|LC_MONETARY|LC_MESSAGES|LC_PAPER|LC_NAME|LC_ADDRESS|LC_TELEPHONE|LC_MEASUREMENT|LC_IDENTIFICATION|LC_ALL))=(\")?(?P<value>[^\"]*)?(\")?", 0, 0, &error);
+    re = g_regex_new ("(?P<key>(LANG|LANGUAGE|LC_CTYPE|LC_NUMERIC|LC_TIME|LC_COLLATE|LC_MONETARY|LC_MESSAGES|LC_PAPER|LC_NAME|LC_ADDRESS|LC_TELEPHONE|LC_MEASUREMENT|LC_IDENTIFICATION|LC_ALL))=(\")?(?P<value>[^\"]*)?(\")?", G_REGEX_DEFAULT, G_REGEX_MATCH_DEFAULT, &error);
     if (re == NULL) {
         g_warning ("Failed to regex: %s",
                    (error && error->message) ? error->message : "(null)");
@@ -2280,7 +2280,7 @@ load_lang_config_file (GdmSession *self)
             goto next_line;
         }
 
-        if (!g_regex_match (re, line->str, 0, &match_info)) {
+        if (!g_regex_match (re, line->str, G_REGEX_MATCH_DEFAULT, &match_info)) {
             goto next_line;
         }
 

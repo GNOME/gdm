@@ -1155,13 +1155,13 @@ kernel_cmdline_initial_setup_argument (const gchar  *contents,
 
     g_return_val_if_fail (initial_setup_argument != NULL, FALSE);
 
-    regex = g_regex_new ("\\bgnome.initial-setup=([^\\s]*)\\b", 0, 0, error);
+    regex = g_regex_new ("\\bgnome.initial-setup=([^\\s]*)\\b", G_REGEX_DEFAULT, G_REGEX_MATCH_DEFAULT, error);
 
     if (!regex) {
         return FALSE;
     }
 
-    if (!g_regex_match (regex, contents, 0, &match_info)) {
+    if (!g_regex_match (regex, contents, G_REGEX_MATCH_DEFAULT, &match_info)) {
         g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
                      "Could not match gnome.initial-setup= in kernel cmdline");
 
