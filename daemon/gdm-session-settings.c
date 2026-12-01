@@ -370,7 +370,7 @@ gboolean
 gdm_session_settings_save (GdmSessionSettings *settings,
                            const char         *username)
 {
-    g_autoptr (ActUser) user = NULL;
+    ActUser *user;
 
     g_return_val_if_fail (GDM_IS_SESSION_SETTINGS (settings), FALSE);
     g_return_val_if_fail (username != NULL, FALSE);
