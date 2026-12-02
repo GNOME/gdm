@@ -72,20 +72,18 @@ endif
 logind_provider = get_option('logind-provider')
 systemd_dep = dependency('systemd', required: false)
 if logind_provider == 'systemd'
-  libsystemd_dep = dependency('libsystemd')
+  libsystemd_dep = dependency('libsystemd', version: '>= 257')
   logind_dep = libsystemd_dep
-
-  have_userdb = libsystemd_dep.version().version_compare('>= 257')
 
   # Our range is documented at https://systemd.io/UIDS-GIDS/
   greeter_uid_min = systemd_dep.get_variable('greeter_uid_min', default_value: '60578')
   greeter_uid_max = systemd_dep.get_variable('greeter_uid_max', default_value: '60705')
 else
-  elogind_dep = dependency('libelogind')
+  elogind_dep = dependency('libelogind', version: '>= 257.13')
   logind_dep = elogind_dep
-  have_userdb = false
-  greeter_uid_min = 0
-  greeter_uid_max = 0
+  # elogind does not export greeter UID bounds; use the systemd defaults.
+  greeter_uid_min = 60578
+  greeter_uid_max = 60705
 endif
 
 nologin_program = find_program('nologin', required: false)
@@ -235,7 +233,6 @@ conf.set_quoted('GDM_CUSTOM_CONF', gdm_custom_conf)
 conf.set_quoted('GDM_RUNTIME_CONF', gdm_runtime_conf)
 conf.set_quoted('GDM_SESSION_DEFAULT_PATH', get_option('default-path'))
 conf.set_quoted('GDM_GROUPNAME', get_option('group'))
-conf.set('HAVE_USERDB', have_userdb)
 conf.set('GREETER_UID_MIN', greeter_uid_min)
 conf.set('GREETER_UID_MAX', greeter_uid_max)
 conf.set_quoted('GDM_DYN_HOME_DIR', gdm_dyn_home_dir)
@@ -320,4 +317,3 @@ summary({
   section: 'Features',
   bool_yn: true,
 )
-
