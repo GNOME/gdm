@@ -40,6 +40,12 @@
           The username of an already authenticated user. A user session will be
           created together with a remote display with the ``RemoteId`` property
           set on the :ref:`org.gnome.DisplayManager.RemoteDisplay` object.
+
+        Returns @id, the D-Bus object path of the created
+        :ref:`org.gnome.DisplayManager.RemoteDisplay` object, exported under
+        the display manager's object manager. Note that this is distinct from
+        the caller-provided ``remote-id``: @id is a real, exported D-Bus object,
+        whereas ``remote-id`` is not.
     -->
     <method name="CreateDisplay">
       <arg name="properties" direction="in" type="a{sv}"/>

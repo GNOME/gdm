@@ -7,6 +7,10 @@
         Create a plain login screen display, not tied to any particular
         user (e.g. to switch to the login screen without ending the
         caller's own session).
+
+        Returns @id, the D-Bus object path of the created
+        :ref:`org.gnome.DisplayManager.LocalDisplay` object, exported under
+        the display manager's object manager.
     -->
     <method name="CreateTransientDisplay">
       <arg name="id" direction="out" type="o"/>
@@ -26,6 +30,10 @@
           session will be created for this display and the login screen
           will be bypassed. If omitted, this creates a plain login screen
           display, same as CreateTransientDisplay.
+
+        Returns @id, the D-Bus object path of the created
+        :ref:`org.gnome.DisplayManager.LocalDisplay` object, exported under
+        the display manager's object manager.
     -->
     <method name="CreateDisplay">
       <arg name="properties" direction="in" type="a{sv}"/>
