@@ -22,9 +22,7 @@
 #include <grp.h>
 #include <shadow.h>
 #include <sys/types.h>
-#ifdef HAVE_USERDB
 #include <systemd/sd-varlink.h>
-#endif
 
 #include "gdm-common.h"
 #include "gdm-file-utils.h"
@@ -183,11 +181,9 @@ unlock_pwd_db (PwdLock lock)
 
 G_DEFINE_AUTO_CLEANUP_FREE_FUNC (PwdLock, unlock_pwd_db, FALSE)
 
-#ifdef HAVE_USERDB
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (sd_varlink_server, sd_varlink_server_unref)
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (sd_event, sd_event_unref)
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (sd_json_variant, sd_json_variant_unref)
-#endif
 
 GQuark
 gdm_dynamic_user_store_error_quark (void)
@@ -199,11 +195,8 @@ gdm_dynamic_user_store_error_quark (void)
         return ret;
 }
 
-#ifdef HAVE_USERDB
-
 static gboolean
 pick_uid (GdmDynamicUserStore  *store,
-          const char           *username,
           uid_t                *ret_uid,
           GError              **error)
 {
@@ -235,32 +228,6 @@ pick_uid (GdmDynamicUserStore  *store,
                      "No free UID found for dynamic user");
         return FALSE;
 }
-
-#else /* HAVE_USERDB */
-
-static gboolean
-pick_uid (GdmDynamicUserStore  *store,
-          const char           *username,
-          uid_t                *ret_uid,
-          GError              **error)
-{
-        struct passwd *pwe;
-
-        if (gdm_get_pwent_for_name (username, &pwe)) {
-                *ret_uid = pwe->pw_uid;
-                return TRUE;
-        }
-
-        g_set_error (error,
-             GDM_DYNAMIC_USER_STORE_ERROR,
-             GDM_DYNAMIC_USER_STORE_ERROR_NO_FREE_UID,
-             "User '%s' not preallocated and system lacks userdb",
-             username);
-
-        return FALSE;
-}
-
-#endif /* HAVE_USERDB */
 
 static char *
 pick_username (GdmDynamicUserStore *store,
@@ -312,7 +279,7 @@ gdm_dynamic_user_store_create (GdmDynamicUserStore  *store,
          * to advertise it over userdb. */
         pwd_lock = lock_pwd_db ();
 
-        if (!pick_uid (store, username, &uid, error))
+        if (!pick_uid (store, &uid, error))
                 return FALSE;
 
         if (!gdm_get_grent_for_name (member_of, &grp)) {
@@ -431,8 +398,6 @@ gdm_dynamic_user_store_new (void)
 
         return GDM_DYNAMIC_USER_STORE (object);
 }
-
-#ifdef HAVE_USERDB
 
 static int
 dynamic_user_build_record (DynamicUser      *user,
@@ -724,34 +689,3 @@ gdm_dynamic_user_varlink_worker (gpointer data)
                            g_strerror (-r));
         return NULL;
 }
-
-#else /* HAVE_USERDB */
-
-static gpointer
-gdm_dynamic_user_varlink_worker (gpointer data)
-{
-        /* Distros that lack systemd don't seem to have an extracted sd_varlink
-         * for us to link to. But even if they provided sd_varlink, they don't
-         * have the necessary userdb plumbing to dynamically register/unregister
-         * users to the system. So, this is pretty much broken there.
-         *
-         * Theoretically, such distros should be able to just pre-define a bunch
-         * of user accounts to run the greeter and initial setup:
-         *
-         *    `gdm-greeter`, `gdm-greeter-2`, ..., `gdm-greeter-N`, and
-         *    `gnome-initial-setup`, ..., `gnome-initial-setup-N`
-         *
-         * GDM should be able to pick up and use these users when compiled
-         * on no-systemd distros. But this is only a temporary solution, and
-         * when AccountsService gets dropped in favor of userdb the same will
-         * happen here. You've been warned.
-         *
-         * Fret not, anti-systemd folk. You should have no problem implementing
-         * the userdb API (https://systemd.io/USER_GROUP_API/) outside of
-         * systemd.
-         */
-        g_autoptr (WorkerContext) ctx = data;
-        return NULL;
-}
-
-#endif /* HAVE_USERDB */
