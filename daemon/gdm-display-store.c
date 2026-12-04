@@ -126,7 +126,7 @@ gdm_display_store_remove (GdmDisplayStore *store,
     g_return_val_if_fail (display != NULL, FALSE);
 
     gdm_display_store_foreach_remove (store,
-                                      (GdmDisplayStoreFunc)remove_display,
+                                      (GdmDisplayStoreFunc) remove_display,
                                       display);
     return FALSE;
 }

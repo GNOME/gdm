@@ -79,7 +79,7 @@ bus_connection_closed (void)
 
     g_clear_object (&manager);
 
-    g_timeout_add_seconds (3, (GSourceFunc)bus_reconnect, NULL);
+    g_timeout_add_seconds (3, (GSourceFunc) bus_reconnect, NULL);
 }
 
 static GDBusConnection *

@@ -450,7 +450,7 @@ on_session_setup_complete (GdmSession           *session,
     while (g_hash_table_iter_next (&iter, &key, &value)) {
         g_autofree char *line = NULL;
 
-        line = g_strdup_printf ("%s=%s\n", (const char *)key, (const char *)value);
+        line = g_strdup_printf ("%s=%s\n", (const char *) key, (const char *) value);
         if (!g_data_output_stream_put_string (env_output_stream, line, NULL, &error)) {
             g_critical ("Failed to write environment variable to file: %s", error->message);
             g_clear_error (&error);

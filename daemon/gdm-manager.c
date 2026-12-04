@@ -2406,7 +2406,7 @@ gdm_manager_get_displays (GdmManager  *manager,
 
     *displays = g_ptr_array_new ();
     gdm_display_store_foreach (manager->display_store,
-                               (GdmDisplayStoreFunc)listify_display_ids,
+                               (GdmDisplayStoreFunc) listify_display_ids,
                                displays);
 
     return TRUE;
@@ -2768,7 +2768,7 @@ gdm_manager_dispose (GObject *object)
 
     if (!g_dbus_connection_is_closed (manager->connection)) {
         gdm_display_store_foreach (manager->display_store,
-                                   (GdmDisplayStoreFunc)unexport_display,
+                                   (GdmDisplayStoreFunc) unexport_display,
                                    manager);
         g_dbus_interface_skeleton_unexport (G_DBUS_INTERFACE_SKELETON (manager));
     }

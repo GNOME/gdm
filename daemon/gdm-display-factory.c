@@ -93,7 +93,7 @@ purge_displays (GdmDisplayFactory *factory)
     priv = gdm_display_factory_get_instance_private (factory);
     priv->purge_displays_id = 0;
     gdm_display_store_foreach_remove (priv->display_store,
-                                      (GdmDisplayStoreFunc)purge_display,
+                                      (GdmDisplayStoreFunc) purge_display,
                                       NULL);
 
     return G_SOURCE_REMOVE;

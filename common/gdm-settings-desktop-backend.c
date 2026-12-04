@@ -298,7 +298,7 @@ queue_save (GdmSettingsDesktopBackend *backend)
         return;
     }
 
-    backend->save_id = g_timeout_add_seconds (5, (GSourceFunc)save_settings_timer, backend);
+    backend->save_id = g_timeout_add_seconds (5, (GSourceFunc) save_settings_timer, backend);
 }
 
 static gboolean

@@ -1136,7 +1136,7 @@ on_display_added (GdmDisplayStore        *display_store,
                                  factory,
                                  0);
 
-        g_object_weak_ref (G_OBJECT (display), (GWeakNotify)on_display_disposed, factory);
+        g_object_weak_ref (G_OBJECT (display), (GWeakNotify) on_display_disposed, factory);
     }
 }
 
@@ -1146,7 +1146,7 @@ on_display_removed (GdmDisplayStore        *display_store,
                     GdmLocalDisplayFactory *factory)
 {
     g_signal_handlers_disconnect_by_func (display, G_CALLBACK (on_display_status_changed), factory);
-    g_object_weak_unref (G_OBJECT (display), (GWeakNotify)on_display_disposed, factory);
+    g_object_weak_unref (G_OBJECT (display), (GWeakNotify) on_display_disposed, factory);
 }
 
 static gboolean

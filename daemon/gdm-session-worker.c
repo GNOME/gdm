@@ -423,7 +423,7 @@ gdm_session_worker_get_username (GdmSessionWorker  *worker,
         }
 
         if (worker->auditor != NULL) {
-            gdm_session_auditor_set_username (worker->auditor, (char *)item);
+            gdm_session_auditor_set_username (worker->auditor, (char *) item);
         }
 
         return TRUE;
@@ -734,7 +734,7 @@ convert_to_utf8 (const char *str)
         p = utf8;
         while (p != NULL &&
                *p != '\0' &&
-               !g_utf8_validate ((const char *)p, -1, (const char **)&q)) {
+               !g_utf8_validate ((const char *) p, -1, (const char **) &q)) {
             *q = '?';
             p = q + 1;
         }
@@ -1995,7 +1995,7 @@ gdm_session_worker_watch_child (GdmSessionWorker *worker)
 {
     g_debug ("GdmSession worker: watching pid %d", worker->child_pid);
     worker->child_watch_id = g_child_watch_add (worker->child_pid,
-                                                (GChildWatchFunc)session_worker_child_watch,
+                                                (GChildWatchFunc) session_worker_child_watch,
                                                 worker);
 
 }
@@ -2931,7 +2931,7 @@ queue_state_change (GdmSessionWorker *worker)
         return;
     }
 
-    worker->state_change_idle_id = g_idle_add ((GSourceFunc)state_change_idle, worker);
+    worker->state_change_idle_id = g_idle_add ((GSourceFunc) state_change_idle, worker);
 }
 
 static gboolean

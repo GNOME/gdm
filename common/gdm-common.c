@@ -212,7 +212,7 @@ gdm_signal_pid (int pid,
     if (status < 0) {
         if (errno == ESRCH) {
             g_warning ("Child process %d was already dead.",
-                       (int)pid);
+                       (int) pid);
         } else {
             g_warning ("Couldn't kill child process %d: %s",
                        pid,
@@ -937,7 +937,7 @@ static gint
 compare_str (gconstpointer a,
              gconstpointer b)
 {
-    return strcmp (*(const char **)a, *(const char **)b);
+    return strcmp (*(const char **) a, *(const char **) b);
 }
 
 static void

@@ -218,8 +218,8 @@ gdm_settings_direct_init (GdmSettings *settings,
         return FALSE;
     }
 
-    schemas = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, (GDestroyNotify)gdm_settings_entry_free);
-    g_slist_foreach (list, (GFunc)hashify_list, NULL);
+    schemas = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, (GDestroyNotify) gdm_settings_entry_free);
+    g_slist_foreach (list, (GFunc) hashify_list, NULL);
 
     settings_object = settings;
 

@@ -239,7 +239,7 @@ get_job_environment (GdmSessionWorkerJob *job)
         g_hash_table_insert (hash, g_strdup ("GDM_SESSION_FOR_REAUTH"), g_strdup ("1"));
     }
 
-    g_hash_table_foreach (hash, (GHFunc)listify_hash, env);
+    g_hash_table_foreach (hash, (GHFunc) listify_hash, env);
 
     g_ptr_array_add (env, NULL);
 
@@ -268,9 +268,9 @@ gdm_session_worker_job_spawn (GdmSessionWorkerJob *session_worker_job,
 
     ret = g_spawn_async_with_pipes (NULL,
                                     args,
-                                    (char **)env->pdata,
+                                    (char **) env->pdata,
                                     G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD | G_SPAWN_FILE_AND_ARGV_ZERO,
-                                    (GSpawnChildSetupFunc)session_worker_job_child_setup,
+                                    (GSpawnChildSetupFunc) session_worker_job_child_setup,
                                     session_worker_job,
                                     &session_worker_job->pid,
                                     NULL,
@@ -283,11 +283,11 @@ gdm_session_worker_job_spawn (GdmSessionWorkerJob *session_worker_job,
                    session_worker_job->command,
                    error->message);
     } else {
-        g_debug ("GdmSessionWorkerJob: : SessionWorkerJob on pid %d", (int)session_worker_job->pid);
+        g_debug ("GdmSessionWorkerJob: : SessionWorkerJob on pid %d", (int) session_worker_job->pid);
     }
 
     session_worker_job->child_watch_id = g_child_watch_add (session_worker_job->pid,
-                                                            (GChildWatchFunc)session_worker_job_child_watch,
+                                                            (GChildWatchFunc) session_worker_job_child_watch,
                                                             session_worker_job);
 
     return ret;
