@@ -759,19 +759,44 @@ _systemd_session_is_active (const char *session_id)
 }
 
 static gboolean
-find_graphical_sessions (const uid_t    uid,
-                         char        ***out_sessions)
+_systemd_session_is_in_state (const char *session_id,
+                              const char *expected_state)
+{
+    g_autofree char *state = NULL;
+    int saved_errno;
+
+    saved_errno = sd_session_get_state (session_id, &state);
+    if (saved_errno < 0) {
+        g_debug ("Couldn't get state for session '%s': %s",
+                 session_id,
+                 g_strerror (-saved_errno));
+        return FALSE;
+    }
+
+    return g_strcmp0 (state, expected_state) == 0;
+}
+
+gboolean
+gdm_find_graphical_sessions_for_uid (uid_t      uid,
+                                     char    ***out_sessions,
+                                     GError   **error)
 {
     g_auto (GStrv) sessions = NULL;
     g_autoptr (GStrvBuilder) builder = NULL;
     int n_sessions;
 
-    g_debug ("Finding a graphical session for user %d", uid);
+    g_debug ("Finding a graphical session for user %u", uid);
 
     n_sessions = sd_uid_get_sessions (uid,
                                       GDM_SYSTEMD_SESSION_REQUIRE_ONLINE,
                                       &sessions);
     if (n_sessions < 0) {
+        g_set_error (error,
+                     GDM_COMMON_ERROR,
+                     0,
+                     "Failed to get sessions for user %u: %s",
+                     uid,
+                     g_strerror (-n_sessions));
         return FALSE;
     }
 
@@ -810,13 +835,7 @@ gdm_find_graphical_sessions_for_username (const char   *username,
         return FALSE;
     }
 
-    if (!find_graphical_sessions (pwent->pw_uid, sessions)) {
-        g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
-                     "Couldn't find sessions for username %s", username);
-        return FALSE;
-    }
-
-    return TRUE;
+    return gdm_find_graphical_sessions_for_uid (pwent->pw_uid, sessions, error);
 }
 
 gboolean
@@ -826,6 +845,7 @@ gdm_find_display_session (GPid          pid,
                           GError      **error)
 {
     char *local_session_id = NULL;
+    g_autofree char *display_session_id = NULL;
     g_auto (GStrv) sessions = NULL;
     int res;
 
@@ -852,12 +872,7 @@ gdm_find_display_session (GPid          pid,
         }
     }
 
-    if (!find_graphical_sessions (uid, &sessions)) {
-        g_set_error (error,
-                     GDM_COMMON_ERROR,
-                     0,
-                     "Failed to get sessions for user %d",
-                     uid);
+    if (!gdm_find_graphical_sessions_for_uid (uid, &sessions, error)) {
         return FALSE;
     }
 
@@ -865,15 +880,32 @@ gdm_find_display_session (GPid          pid,
         g_set_error (error,
                      GDM_COMMON_ERROR,
                      0,
-                     "Could not find a graphical session for user %d",
+                     "Could not find a graphical session for user %u",
                      uid);
         return FALSE;
     }
 
-    /*
-     * We get the sessions from newest to oldest, so take the last
-     * one we find that's good
+    /* Prefer an active (foreground) graphical session over background
+     * ("online") sessions.
      */
+    for (int i = 0; sessions[i] != NULL; ++i) {
+        if (_systemd_session_is_in_state (sessions[i], "active")) {
+            *out_session_id = g_strdup (sessions[i]);
+            return TRUE;
+        }
+    }
+
+    /* Otherwise prefer logind's primary display session for the user
+     * if it is among the active/online graphical sessions.
+     */
+    if (sd_uid_get_display (uid, &display_session_id) >= 0) {
+        if (g_strv_contains ((const char * const *) sessions, display_session_id)) {
+            *out_session_id = g_strdup (display_session_id);
+            return TRUE;
+        }
+    }
+
+    /* Fall back to the newest active or online graphical session. */
     *out_session_id = g_strdup (sessions[0]);
 
     return TRUE;
