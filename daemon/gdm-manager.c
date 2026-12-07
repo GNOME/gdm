@@ -470,6 +470,108 @@ get_tty_for_session_id (const char  *session_id,
     return out_tty;
 }
 
+typedef enum {
+    DISPLAY_SESSION_PRIORITY_NONE = 0,
+    DISPLAY_SESSION_PRIORITY_UNMANAGED_FALLBACK,
+    DISPLAY_SESSION_PRIORITY_UNMANAGED_PRIMARY,
+    DISPLAY_SESSION_PRIORITY_UNMANAGED_ACTIVE,
+    DISPLAY_SESSION_PRIORITY_MANAGED_FALLBACK,
+    DISPLAY_SESSION_PRIORITY_MANAGED_PRIMARY,
+    DISPLAY_SESSION_PRIORITY_MANAGED_ACTIVE,
+} DisplaySessionPriority;
+
+static DisplaySessionPriority
+get_display_session_priority (const char *session_id,
+                              const char *primary_display_id,
+                              gboolean    is_managed)
+{
+    g_autofree char *state = NULL;
+    gboolean is_active = FALSE;
+    gboolean is_primary;
+
+    if (sd_session_get_state (session_id, &state) >= 0) {
+        is_active = g_strcmp0 (state, "active") == 0;
+    }
+
+    is_primary = primary_display_id != NULL &&
+                 g_strcmp0 (session_id, primary_display_id) == 0;
+
+    if (is_managed) {
+        if (is_active) {
+            return DISPLAY_SESSION_PRIORITY_MANAGED_ACTIVE;
+        }
+        if (is_primary) {
+            return DISPLAY_SESSION_PRIORITY_MANAGED_PRIMARY;
+        }
+        return DISPLAY_SESSION_PRIORITY_MANAGED_FALLBACK;
+    }
+
+    if (is_active) {
+        return DISPLAY_SESSION_PRIORITY_UNMANAGED_ACTIVE;
+    }
+    if (is_primary) {
+        return DISPLAY_SESSION_PRIORITY_UNMANAGED_PRIMARY;
+    }
+    return DISPLAY_SESSION_PRIORITY_UNMANAGED_FALLBACK;
+}
+
+static char *
+get_session_id_for_uid (GdmManager  *self,
+                        uid_t        uid,
+                        GError     **error)
+{
+    g_auto (GStrv) sessions = NULL;
+    g_autofree char *primary_display_id = NULL;
+    DisplaySessionPriority best_priority = DISPLAY_SESSION_PRIORITY_NONE;
+    const char *best_session_id = NULL;
+
+    if (!gdm_find_graphical_sessions_for_uid (uid, &sessions, error)) {
+        return NULL;
+    }
+
+    if (g_strv_length (sessions) == 0) {
+        g_set_error (error,
+                     GDM_COMMON_ERROR,
+                     0,
+                     "Could not find a graphical session for user %u",
+                     uid);
+        return NULL;
+    }
+
+    if (sd_uid_get_display (uid, &primary_display_id) < 0) {
+        primary_display_id = NULL;
+    }
+
+    /* Single pass over all active/online graphical sessions (newest first).
+     * Prefer GDM-managed displays over unmanaged graphical sessions on other
+     * VTs, ranking active (foreground) > logind primary display > newest.
+     */
+    for (int i = 0; sessions[i] != NULL; ++i) {
+        GdmDisplay *candidate;
+        DisplaySessionPriority priority;
+
+        candidate = gdm_display_store_find (self->display_store,
+                                            lookup_by_session_id,
+                                            (gpointer) sessions[i]);
+        priority = get_display_session_priority (sessions[i],
+                                                 primary_display_id,
+                                                 candidate != NULL);
+
+        /* Keep the first (newest) session when preference is equal. */
+        if (priority > best_priority) {
+            best_priority = priority;
+            best_session_id = sessions[i];
+        }
+
+        /* Nothing can outrank a managed active session. */
+        if (priority == DISPLAY_SESSION_PRIORITY_MANAGED_ACTIVE) {
+            break;
+        }
+    }
+
+    return g_strdup (best_session_id);
+}
+
 static void
 get_display_and_details_for_bus_sender (GdmManager       *self,
                                         GDBusConnection  *connection,
@@ -512,14 +614,21 @@ get_display_and_details_for_bus_sender (GdmManager       *self,
         goto out;
     }
 
-    ret = gdm_find_display_session (pid, caller_uid, &session_id, &error);
-
-    if (!ret) {
-        g_debug ("GdmManager: Unable to find display session for uid %d: %s",
-                 (int) caller_uid,
-                 error->message);
-        g_error_free (error);
-        goto out;
+    session_id = get_session_id_for_pid (pid, NULL);
+    if (session_id == NULL) {
+        /* Processes in systemd user services (such as gnome-shell) are not
+         * part of a session scope. Prefer a GDM-managed display owned by
+         * the caller so another unmanaged graphical session on a different
+         * VT cannot hijack reauthentication or display lookup.
+         */
+        session_id = get_session_id_for_uid (self, caller_uid, &error);
+        if (session_id == NULL) {
+            g_debug ("GdmManager: Unable to find display session for uid %u: %s",
+                     caller_uid,
+                     error->message);
+            g_error_free (error);
+            goto out;
+        }
     }
 
     if (out_session_id != NULL) {
