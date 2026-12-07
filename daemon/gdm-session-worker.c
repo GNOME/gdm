@@ -3022,15 +3022,16 @@ static char **
 filter_extensions (const char * const *extensions)
 {
     g_autoptr (GStrvBuilder) builder = NULL;
-    size_t i;
 
     builder = g_strv_builder_new ();
 
-    for (i = 0; extensions[i] != NULL; i++) {
+#ifdef SUPPORTS_PAM_EXTENSIONS
+    for (size_t i = 0; extensions[i] != NULL; i++) {
         if (g_strv_contains (gdm_supported_pam_extensions, extensions[i])) {
             g_strv_builder_add (builder, extensions[i]);
         }
     }
+#endif
 
     return g_strv_builder_end (builder);
 }
