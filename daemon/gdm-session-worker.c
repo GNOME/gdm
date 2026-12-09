@@ -2218,6 +2218,12 @@ gdm_session_worker_start_session (GdmSessionWorker  *worker,
         }
 
 #ifdef HAVE_LOGINCAP
+        if (passwd_entry == NULL) {
+            g_debug ("GdmSessionWorker: no passwd entry for user %s",
+                     worker->username);
+            _exit (EXIT_FAILURE);
+        }
+
         if (setusercontext (NULL, passwd_entry, passwd_entry->pw_uid, LOGIN_SETALL) < 0) {
             g_debug ("GdmSessionWorker: setusercontext() failed for user %s: %s",
                      passwd_entry->pw_name, g_strerror (errno));
