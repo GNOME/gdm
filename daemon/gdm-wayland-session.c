@@ -434,8 +434,12 @@ clear_state (State **out_state)
 
     g_clear_object (&state->cancellable);
     g_clear_object (&state->bus_connection);
+    g_clear_object (&state->bus_subprocess);
+    g_clear_object (&state->display_manager_proxy);
     g_clear_object (&state->session_subprocess);
+    g_clear_object (&state->settings);
     g_clear_pointer (&state->environment, g_strfreev);
+    g_clear_pointer (&state->bus_address, g_free);
     g_clear_pointer (&state->main_loop, g_main_loop_unref);
     g_clear_handle_id (&state->register_display_id, g_source_remove);
     *out_state = NULL;
