@@ -156,6 +156,7 @@ prepare_auth_file (void)
     prepared = TRUE;
 
 out:
+    g_clear_error (&error);
     g_clear_pointer (&auth_entry.data, g_free);
     g_clear_pointer (&fp, fclose);
 
