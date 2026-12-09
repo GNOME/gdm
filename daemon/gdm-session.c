@@ -2599,6 +2599,7 @@ on_initialization_complete_cb (GdmDBusWorker *proxy,
 
     if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CLOSED) ||
         g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+        g_error_free (error);
         return;
     }
 
