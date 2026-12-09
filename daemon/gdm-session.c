@@ -2451,6 +2451,7 @@ start_conversation (GdmSession *self,
     job_name = g_strdup_printf ("gdm-session-worker [pam/%s]", service_name);
     if (!gdm_session_worker_job_start (conversation->job, job_name)) {
         g_object_unref (conversation->job);
+        g_object_unref (conversation->session);
         g_free (conversation->service_name);
         g_free (conversation);
         g_free (job_name);
