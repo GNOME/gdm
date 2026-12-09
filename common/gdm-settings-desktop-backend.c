@@ -204,6 +204,8 @@ parse_key_string (const char  *keystring,
         *value = g_strdup (v);
     }
 
+    g_free (l);
+
     return TRUE;
 }
 
