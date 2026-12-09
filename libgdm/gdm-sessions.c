@@ -236,7 +236,11 @@ remove_duplicate_sessions (gpointer key,
 
     names_seen_before = (GHashTable *) user_data;
     session = (GdmSessionFile *) value;
-    already_known = !g_hash_table_add (names_seen_before, session->translated_name);
+    already_known = g_hash_table_contains (names_seen_before, session->translated_name);
+
+    if (!already_known) {
+        g_hash_table_add (names_seen_before, session->translated_name);
+    }
 
     if (already_known) {
         g_debug ("GdmSession: Removing %s (%s) as we already have a session by this name",
