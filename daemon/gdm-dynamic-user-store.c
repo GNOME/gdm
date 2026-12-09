@@ -70,6 +70,7 @@ typedef struct
 typedef struct
 {
     GWeakRef store;
+    GCancellable *cancellable;
     gint cancel_fd;
 } WorkerContext;
 
@@ -155,7 +156,8 @@ static void
 worker_context_free (WorkerContext *ctx)
 {
     g_weak_ref_clear (&ctx->store);
-    g_close (ctx->cancel_fd, NULL);
+    g_cancellable_release_fd (ctx->cancellable);
+    g_object_unref (ctx->cancellable);
     g_free (ctx);
 }
 
@@ -399,7 +401,8 @@ gdm_dynamic_user_store_init (GdmDynamicUserStore *store)
     worker_ctx = g_new0 (WorkerContext, 1);
     g_weak_ref_init (&worker_ctx->store, store);
     store->worker_cancellable = g_cancellable_new ();
-    worker_ctx->cancel_fd = g_cancellable_get_fd (store->worker_cancellable);
+    worker_ctx->cancellable = g_object_ref (store->worker_cancellable);
+    worker_ctx->cancel_fd = g_cancellable_get_fd (worker_ctx->cancellable);
     store->worker = g_thread_new ("GDM userdb worker",
                                   gdm_dynamic_user_varlink_worker,
                                   worker_ctx);
