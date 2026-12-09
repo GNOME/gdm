@@ -20,6 +20,8 @@
 
 #include "config.h"
 
+#include <glib/gstdio.h>
+
 #include "gdm-common.h"
 #include "gdm-remote-display.h"
 #include "gdm-remote-display-factory.h"
@@ -44,6 +46,7 @@ static void gdm_remote_display_factory_class_init (GdmRemoteDisplayFactoryClass 
 static void gdm_remote_display_factory_init (GdmRemoteDisplayFactory *factory);
 static void gdm_remote_display_factory_finalize (GObject *object);
 
+static void uninhibit_suspend (GdmRemoteDisplayFactory *factory);
 static void complete_invocation_when_exported (GdmRemoteDisplayFactory *factory,
                                                GdmDisplay              *display,
                                                GDBusMethodInvocation   *invocation);
@@ -443,7 +446,12 @@ on_inhibit_suspend_done (GObject      *source,
     if (factory->inhibit_suspend_fd == -1) {
         g_warning ("Failed to receive system inhibitor fd: %s", error->message);
         factory->suspend_inhibited = FALSE;
+        return;
     }
+
+    /* The last remote display may have gone away while the Inhibit call
+     * was still in flight; drop the inhibitor right away in that case */
+    uninhibit_suspend (factory);
 }
 
 static void
@@ -511,8 +519,7 @@ uninhibit_suspend (GdmRemoteDisplayFactory *factory)
         return;
     }
 
-    close (factory->inhibit_suspend_fd);
-    factory->inhibit_suspend_fd = -1;
+    g_clear_fd (&factory->inhibit_suspend_fd, NULL);
     factory->suspend_inhibited = FALSE;
 }
 
