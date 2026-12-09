@@ -308,6 +308,7 @@ spawn_x_server (State        *state,
 
     if (subprocess == NULL) {
         g_debug ("could not start X server: %s", error->message);
+        close (pipe_fds[0]);
         goto out;
     }
 
@@ -485,6 +486,7 @@ spawn_bus (State        *state,
 
     if (subprocess == NULL) {
         g_debug ("could not start dbus-daemon: %s", error->message);
+        close (pipe_fds[0]);
         goto out;
     }
 
