@@ -128,7 +128,7 @@ int
 gdm_wait_on_and_disown_pid (int pid,
                             int timeout)
 {
-    int status;
+    int status = 0;
     int ret;
     int num_tries;
     int flags;
