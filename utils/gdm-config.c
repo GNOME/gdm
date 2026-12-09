@@ -1952,6 +1952,11 @@ handle_reset (GdmConfigCommand   config_command,
         while (TRUE) {
             g_print (C_("Interactive question", "Do you want to continue? [Y/n]? "));
             if (!fgets (buffer, sizeof (buffer), stdin)) {
+                if (feof (stdin) || ferror (stdin)) {
+                    g_set_error (error, G_IO_ERROR, G_IO_ERROR_CANCELLED,
+                                 _("User cancelled the request"));
+                    return FALSE;
+                }
                 continue;
             }
 
