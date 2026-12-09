@@ -210,6 +210,7 @@ spawn_x_server (State        *state,
     GError *error = NULL;
 
     char *auth_file;
+    const char *x_server_path;
     gboolean is_running = FALSE;
     int ret;
     int pipe_fds[2];
@@ -220,12 +221,26 @@ spawn_x_server (State        *state,
 
     auth_file = prepare_auth_file ();
 
+    if (auth_file == NULL) {
+        g_debug ("could not prepare authority file");
+        goto out;
+    }
+
     g_debug ("Running X server");
 
     ret = g_unix_open_pipe (pipe_fds, FD_CLOEXEC, &error);
 
     if (!ret) {
         g_debug ("could not open pipe: %s", error->message);
+        goto out;
+    }
+
+    x_server_path = gdm_find_x_server ();
+
+    if (x_server_path == NULL) {
+        g_debug ("could not find X server to run");
+        close (pipe_fds[0]);
+        close (pipe_fds[1]);
         goto out;
     }
 
@@ -246,7 +261,7 @@ spawn_x_server (State        *state,
 
     display_fd_string = g_strdup_printf ("%d", DISPLAY_FILENO);
 
-    g_ptr_array_add (arguments, (gpointer) gdm_find_x_server ());
+    g_ptr_array_add (arguments, (gpointer) x_server_path);
 
     if (vt_string != NULL) {
         g_ptr_array_add (arguments, vt_string);
