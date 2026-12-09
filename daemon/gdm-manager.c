@@ -2764,7 +2764,8 @@ gdm_manager_dispose (GObject *object)
                                           G_CALLBACK (on_display_removed),
                                           manager);
 
-    if (!g_dbus_connection_is_closed (manager->connection)) {
+    if (manager->connection != NULL &&
+        !g_dbus_connection_is_closed (manager->connection)) {
         gdm_display_store_foreach (manager->display_store,
                                    (GdmDisplayStoreFunc) unexport_display,
                                    manager);
@@ -2777,7 +2778,9 @@ gdm_manager_dispose (GObject *object)
 
     gdm_display_store_clear (manager->display_store);
 
-    g_dbus_object_manager_server_set_connection (manager->object_manager, NULL);
+    if (manager->object_manager != NULL) {
+        g_dbus_object_manager_server_set_connection (manager->object_manager, NULL);
+    }
 
     g_clear_object (&manager->connection);
     g_clear_object (&manager->object_manager);
