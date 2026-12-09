@@ -2181,6 +2181,15 @@ free_conversation (GdmSessionConversation *conversation)
         g_warning ("Freeing conversation '%s' with active job", conversation->service_name);
     }
 
+    cancel_pending_query (conversation);
+
+    if (conversation->starting_invocation != NULL) {
+        g_dbus_method_invocation_return_dbus_error (conversation->starting_invocation,
+                                                    GDM_SESSION_DBUS_ERROR_CANCEL,
+                                                    "Operation cancelled");
+        g_clear_object (&conversation->starting_invocation);
+    }
+
     g_free (conversation->service_name);
     g_free (conversation->starting_username);
     g_free (conversation->session_id);
