@@ -45,6 +45,9 @@ struct _GdmSessionSettings
 };
 
 static void gdm_session_settings_finalize (GObject *object);
+static void on_user_is_loaded_changed (ActUser            *user,
+                                       GParamSpec         *pspec,
+                                       GdmSessionSettings *settings);
 static void gdm_session_settings_class_install_properties (GdmSessionSettingsClass *settings_class);
 
 static void gdm_session_settings_set_property (GObject      *object,
@@ -127,9 +130,15 @@ gdm_session_settings_finalize (GObject *object)
 
     settings = GDM_SESSION_SETTINGS (object);
 
+    if (settings->user != NULL) {
+        g_signal_handlers_disconnect_by_func (settings->user,
+                                              G_CALLBACK (on_user_is_loaded_changed),
+                                              settings);
+    }
     g_clear_object (&settings->user);
 
     g_free (settings->session_name);
+    g_free (settings->session_type);
     g_free (settings->language_name);
 
     parent_class = G_OBJECT_CLASS (gdm_session_settings_parent_class);
