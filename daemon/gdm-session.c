@@ -2356,10 +2356,14 @@ worker_exited (GdmSessionWorkerJob    *job,
                GdmSessionConversation *conversation)
 {
     GdmSession *self = conversation->session;
+    g_autofree char *stolen_key = NULL;
 
     g_debug ("GdmSession: Worker job exited: %d", code);
 
-    g_hash_table_steal (self->conversations, conversation->service_name);
+    g_hash_table_steal_extended (self->conversations,
+                                 conversation->service_name,
+                                 (gpointer *) &stolen_key,
+                                 NULL);
 
     g_object_ref (conversation->job);
     if (self->session_conversation == conversation) {
@@ -2389,10 +2393,14 @@ worker_died (GdmSessionWorkerJob    *job,
 {
     GdmSession *self = conversation->session;
     int pid = conversation->worker_pid;
+    g_autofree char *stolen_key = NULL;
 
     g_warning ("GdmSession: Worker job (pid:%d) died: %d", pid, signum);
 
-    g_hash_table_steal (self->conversations, conversation->service_name);
+    g_hash_table_steal_extended (self->conversations,
+                                 conversation->service_name,
+                                 (gpointer *) &stolen_key,
+                                 NULL);
 
     g_object_ref (conversation->job);
     if (self->session_conversation == conversation) {
