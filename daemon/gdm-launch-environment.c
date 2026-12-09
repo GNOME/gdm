@@ -531,6 +531,7 @@ on_conversation_stopped (GdmSession           *session,
 
     if (launch_environment->pid > 1) {
         gdm_signal_pid (-launch_environment->pid, SIGTERM);
+        launch_environment->pid = 0;
         g_signal_emit (G_OBJECT (launch_environment), signals[STOPPED], 0);
     }
 
@@ -645,6 +646,7 @@ gdm_launch_environment_stop (GdmLaunchEnvironment *launch_environment)
 
     if (launch_environment->pid > 1) {
         gdm_signal_pid (-launch_environment->pid, SIGTERM);
+        launch_environment->pid = 0;
     }
 
     if (launch_environment->session != NULL) {
