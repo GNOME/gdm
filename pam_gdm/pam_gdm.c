@@ -91,7 +91,7 @@ pam_sm_authenticate (pam_handle_t  *pamh,
     gdm_pam_zero_buffer (cached_passwords, cached_passwords_length);
     free (cached_passwords);
 
-    if (r < 0) {
+    if (r != PAM_SUCCESS) {
         return PAM_AUTH_ERR;
     } else {
         return PAM_SUCCESS;
