@@ -99,6 +99,10 @@ gdm_dbus_setup_private_server (GDBusAuthObserver  *observer,
                                      NULL,
                                      error);
 
+    if (server == NULL) {
+        return NULL;
+    }
+
     client_address = g_dbus_server_get_client_address (server);
 
     if (g_str_has_prefix (client_address, "unix:path=")) {
