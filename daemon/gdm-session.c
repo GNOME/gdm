@@ -2545,6 +2545,10 @@ gdm_session_start_conversation (GdmSession *self,
     g_debug ("GdmSession: starting conversation %s for session (%p)", service_name, self);
 
     conversation = start_conversation (self, service_name);
+    if (conversation == NULL) {
+        g_warning ("GdmSession: failed to start conversation %s", service_name);
+        return FALSE;
+    }
 
     g_hash_table_insert (self->conversations,
                          g_strdup (service_name), conversation);
