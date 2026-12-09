@@ -515,10 +515,12 @@ read_file_contents_to_array (const char  *file_path,
         char **lines = g_strsplit (content, "\n", -1);
         int i;
 
-        if (lines && *lines) {
-            array->len = g_strv_length (lines) + 1;
-            array->pdata = (gpointer *) g_steal_pointer (&lines);
+        for (i = 0; lines[i] != NULL; i++) {
+            g_ptr_array_add (array, lines[i]);
         }
+
+        /* the strings were adopted by the array, only drop the container */
+        g_free (lines);
 
         /* Strip the trailing empty and NULL lines */
         for (i = array->len - 1; i >= 0; i--) {
