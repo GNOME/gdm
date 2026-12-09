@@ -250,7 +250,7 @@ _read_bytes (int      fd,
     bytes_left_to_read = number_of_bytes;
     premature_eof = FALSE;
     do {
-        size_t bytes_read = 0;
+        ssize_t bytes_read = 0;
 
         errno = 0;
         bytes_read = read (fd, ((guchar *) bytes) + total_bytes_read,
