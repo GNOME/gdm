@@ -3257,6 +3257,7 @@ do_reset (GdmSession *self)
     g_clear_pointer (&self->selected_user, g_free);
     g_clear_pointer (&self->selected_session, g_free);
     g_clear_pointer (&self->saved_session, g_free);
+    g_clear_pointer (&self->saved_session_type, g_free);
     g_clear_pointer (&self->saved_language, g_free);
 
     g_hash_table_remove_all (self->environment);
@@ -3877,7 +3878,9 @@ gdm_session_finalize (GObject *object)
     g_free (self->selected_user);
     g_free (self->selected_session);
     g_free (self->saved_session);
+    g_free (self->saved_session_type);
     g_free (self->saved_language);
+    g_free (self->session_opened);
     g_free (self->timed_login_username);
 
     g_free (self->fallback_session_name);
