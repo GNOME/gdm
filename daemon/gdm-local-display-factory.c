@@ -222,7 +222,15 @@ finish_display_on_seat_if_waiting (GdmDisplayStore *display_store,
                                    GdmDisplay      *display,
                                    const char      *seat_id)
 {
+    g_autofree char *display_seat_id = NULL;
+
     if (gdm_display_get_status (display) != GDM_DISPLAY_WAITING_TO_FINISH) {
+        return;
+    }
+
+    gdm_display_get_seat_id (display, &display_seat_id, NULL);
+
+    if (g_strcmp0 (display_seat_id, seat_id) != 0) {
         return;
     }
 
