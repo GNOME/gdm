@@ -2620,7 +2620,10 @@ on_initialization_complete_cb (GdmDBusWorker *proxy,
         g_variant_unref (ret);
 
     } else {
-        g_dbus_method_invocation_return_gerror (conversation->starting_invocation, error);
+        if (conversation->starting_invocation) {
+            g_dbus_method_invocation_return_gerror (conversation->starting_invocation, error);
+        }
+
         report_and_stop_conversation (self, service_name, error);
         g_error_free (error);
     }
