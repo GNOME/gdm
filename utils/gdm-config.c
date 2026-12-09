@@ -2033,7 +2033,7 @@ handle_reset (GdmConfigCommand   config_command,
         g_autofree char *profile_file = NULL;
         g_autoptr (GPtrArray) profile_contents = NULL;
 
-        profile_file = get_dconf_system_profile_file (error);
+        profile_file = get_dconf_system_profile_file (NULL);
         profile_contents = get_system_dconf_profile_contents (NULL);
 
         if (profile_contents) {
