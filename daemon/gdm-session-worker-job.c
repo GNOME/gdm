@@ -282,15 +282,16 @@ gdm_session_worker_job_spawn (GdmSessionWorkerJob *session_worker_job,
         g_warning ("Could not start command '%s': %s",
                    session_worker_job->command,
                    error->message);
-    } else {
-        g_debug ("GdmSessionWorkerJob: : SessionWorkerJob on pid %d", (int) session_worker_job->pid);
+        return FALSE;
     }
+
+    g_debug ("GdmSessionWorkerJob: : SessionWorkerJob on pid %d", (int) session_worker_job->pid);
 
     session_worker_job->child_watch_id = g_child_watch_add (session_worker_job->pid,
                                                             (GChildWatchFunc) session_worker_job_child_watch,
                                                             session_worker_job);
 
-    return ret;
+    return TRUE;
 }
 
 /**
