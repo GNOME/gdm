@@ -143,7 +143,7 @@ write_pid (void)
     atexit (delete_pid);
 }
 
-static void
+static gboolean
 gdm_daemon_ensure_dirs (void)
 {
     g_autoptr (GError) error = NULL;
@@ -151,7 +151,8 @@ gdm_daemon_ensure_dirs (void)
 
     grent = getgrnam (GDM_GROUPNAME);
     if (G_UNLIKELY (grent == NULL)) {
-        g_warning ("Failed to find the GDM group, things will probably be very broken!");
+        g_warning ("Failed to find the group '%s'", GDM_GROUPNAME);
+        return FALSE;
     }
 
     /* Set up /run/gdm */
@@ -165,6 +166,8 @@ gdm_daemon_ensure_dirs (void)
         g_warning ("Failed to create " LOGDIR ": %s", error->message);
         g_clear_error (&error);
     }
+
+    return TRUE;
 }
 
 static gboolean
@@ -275,7 +278,9 @@ main (int    argc,
 
     gdm_log_set_debug (is_debug_set ());
 
-    gdm_daemon_ensure_dirs ();
+    if (!gdm_daemon_ensure_dirs ()) {
+        return EXIT_FAILURE;
+    }
 
     /* Connect to the bus, own the name and start the manager */
     bus_reconnect ();
