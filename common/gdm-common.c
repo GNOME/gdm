@@ -585,6 +585,11 @@ goto_login_session (GDBusConnection  *connection,
         }
     }
 
+    if (!ret && error != NULL && *error == NULL) {
+        g_set_error (error, GDM_COMMON_ERROR, 0,
+                     _("Could not activate login window session"));
+    }
+
     free (seat_id);
     g_free (session_id);
 
