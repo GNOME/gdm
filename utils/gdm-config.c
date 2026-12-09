@@ -609,7 +609,7 @@ try_run_distro_hook (GdmConfigCommand   config_command,
     g_autofree char *distro_hook = NULL;
     g_autofree char *local_stdout = NULL;
     g_autofree char *local_stderr = NULL;
-    gint exit_status;
+    gint exit_status = 0;
 
     /* Distro hooks need to follow these rules:
      *  - The name of the hook should be "gdm-auth-config-$DISTRO_NAME",
