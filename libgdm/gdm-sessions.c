@@ -336,9 +336,12 @@ static gint
 compare_session_ids (gconstpointer a,
                      gconstpointer b)
 {
+    const char *id_a = *(const char * const *) a;
+    const char *id_b = *(const char * const *) b;
     GdmSessionFile *session_a, *session_b;
-    session_a = (GdmSessionFile *) g_hash_table_lookup (gdm_available_sessions_map, a);
-    session_b = (GdmSessionFile *) g_hash_table_lookup (gdm_available_sessions_map, b);
+
+    session_a = (GdmSessionFile *) g_hash_table_lookup (gdm_available_sessions_map, id_a);
+    session_b = (GdmSessionFile *) g_hash_table_lookup (gdm_available_sessions_map, id_b);
 
     if (session_a == NULL) {
         return -1;
@@ -372,7 +375,7 @@ gdm_get_session_ids (void)
         gdm_sessions_map_is_initialized = TRUE;
     }
 
-    array = g_ptr_array_new ();
+    array = g_ptr_array_new_null_terminated (0, NULL, TRUE);
     g_hash_table_iter_init (&iter, gdm_available_sessions_map);
     while (g_hash_table_iter_next (&iter, &key, &value)) {
         GdmSessionFile *session;
@@ -381,8 +384,6 @@ gdm_get_session_ids (void)
 
         g_ptr_array_add (array, g_strdup (session->id));
     }
-    g_ptr_array_add (array, NULL);
-
     g_ptr_array_sort (array, compare_session_ids);
 
     return (char **) g_ptr_array_free (array, FALSE);
