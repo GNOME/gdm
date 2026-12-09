@@ -403,6 +403,7 @@ gdm_session_worker_job_set_environment (GdmSessionWorkerJob *session_worker_job,
 {
     g_return_if_fail (GDM_IS_SESSION_WORKER_JOB (session_worker_job));
 
+    g_strfreev (session_worker_job->environment);
     session_worker_job->environment = g_strdupv ((char **) environment);
 }
 
@@ -418,8 +419,11 @@ gdm_session_worker_job_finalize (GObject *object)
 
     gdm_session_worker_job_stop (session_worker_job);
 
+    g_clear_handle_id (&session_worker_job->child_watch_id, g_source_remove);
+
     g_free (session_worker_job->command);
     g_free (session_worker_job->server_address);
+    g_strfreev (session_worker_job->environment);
 
     G_OBJECT_CLASS (gdm_session_worker_job_parent_class)->finalize (object);
 }
