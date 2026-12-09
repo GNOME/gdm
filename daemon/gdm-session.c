@@ -973,9 +973,9 @@ on_opened (GdmDBusWorker *worker,
     GdmSession *self;
     char *service_name;
 
-    GError *error = NULL;
+    g_autoptr (GError) error = NULL;
     gboolean worked;
-    char *session_id;
+    g_autofree char *session_id = NULL;
 
     worked = gdm_dbus_worker_call_open_finish (worker,
                                                &session_id,
@@ -1071,9 +1071,9 @@ on_reauthentication_started_cb (GdmDBusWorker *worker,
     GdmSessionConversation *conversation = user_data;
     GdmSession *self;
 
-    GError *error = NULL;
+    g_autoptr (GError) error = NULL;
     gboolean worked;
-    char *address;
+    g_autofree char *address = NULL;
 
     worked = gdm_dbus_worker_call_start_reauthentication_finish (worker,
                                                                  &address,
