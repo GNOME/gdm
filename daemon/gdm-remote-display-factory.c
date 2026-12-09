@@ -20,6 +20,8 @@
 
 #include "config.h"
 
+#include <glib/gstdio.h>
+
 #include "gdm-common.h"
 #include "gdm-remote-display.h"
 #include "gdm-remote-display-factory.h"
@@ -442,6 +444,14 @@ on_inhibit_suspend_done (GObject      *source,
     factory->inhibit_suspend_fd = g_unix_fd_list_get (fd_list, idx, &error);
     if (factory->inhibit_suspend_fd == -1) {
         g_warning ("Failed to receive system inhibitor fd: %s", error->message);
+        factory->suspend_inhibited = FALSE;
+        return;
+    }
+
+    /* The last remote display may have gone away while the Inhibit call
+     * was still in flight; drop the inhibitor right away in that case */
+    if (factory->remote_displays_count <= 0) {
+        g_clear_fd (&factory->inhibit_suspend_fd, NULL);
         factory->suspend_inhibited = FALSE;
     }
 }
