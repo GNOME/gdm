@@ -3834,7 +3834,7 @@ gdm_session_get_property (GObject    *object,
         g_value_set_uint (value, self->allowed_user);
         break;
     case PROP_CONVERSATION_ENVIRONMENT:
-        g_value_set_pointer (value, self->environment);
+        g_value_set_pointer (value, self->conversation_environment);
         break;
     case PROP_SUPPORTED_SESSION_TYPES:
         g_value_set_boxed (value, self->supported_session_types);
