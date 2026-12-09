@@ -2173,6 +2173,7 @@ on_session_client_connected (GdmSession   *session,
     enabled = get_timed_login_details (manager, &username, &delay);
 
     if (!enabled) {
+        g_free (username);
         return;
     }
 
