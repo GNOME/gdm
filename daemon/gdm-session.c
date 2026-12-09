@@ -2088,6 +2088,7 @@ setup_worker_server (GdmSession *self)
     if (server == NULL) {
         g_warning ("Cannot create worker D-Bus server for the session: %s",
                    error->message);
+        g_error_free (error);
         return;
     }
 
@@ -2156,6 +2157,7 @@ setup_outside_server (GdmSession *self)
     if (server == NULL) {
         g_warning ("Cannot create greeter D-Bus server for the session: %s",
                    error->message);
+        g_error_free (error);
         return;
     }
 
