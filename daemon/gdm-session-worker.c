@@ -3484,12 +3484,18 @@ gdm_session_worker_finalize (GObject *object)
 
     jump_back_to_initial_vt (worker);
 
+    g_clear_handle_id (&worker->state_change_idle_id, g_source_remove);
+
     g_clear_object (&worker->user_settings);
+    g_clear_object (&worker->manager);
+    g_clear_object (&worker->connection);
     g_free (worker->service);
     g_free (worker->display_device);
     g_free (worker->display_seat_id);
     g_free (worker->hostname);
     g_free (worker->username);
+    g_free (worker->log_file);
+    g_free (worker->session_id);
     g_free (worker->session_id_of_caller);
     g_free (worker->server_address);
     g_strfreev (worker->arguments);
