@@ -1292,6 +1292,7 @@ void
 gdm_client_set_enabled_extensions (GdmClient          *client,
                                    const char * const *extensions)
 {
+    g_strfreev (client->enabled_extensions);
     client->enabled_extensions = g_strdupv ((char **) extensions);
 }
 
