@@ -329,6 +329,7 @@ spawn_x_server (State        *state,
     is_running = TRUE;
 out:
     g_clear_pointer (&auth_file, g_free);
+    g_clear_pointer (&vt_string, g_free);
     g_clear_object (&data_stream);
     g_clear_object (&subprocess);
     g_clear_object (&launcher);
