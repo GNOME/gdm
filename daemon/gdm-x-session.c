@@ -909,6 +909,7 @@ main (int    argc,
     }
 
     if (!connect_to_display_manager (state)) {
+        exit_status = EX_SOFTWARE;
         goto out;
     }
 
