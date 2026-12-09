@@ -1580,7 +1580,7 @@ create_display_for_user_session (GdmManager *self,
                                  GdmSession *session,
                                  const char *session_id)
 {
-    GdmDisplay *display = NULL;
+    g_autoptr (GdmDisplay) display = NULL;
     const char *seat_id = gdm_session_get_display_seat_id (session);
     const char *autologin_user = g_object_get_qdata (G_OBJECT (session),
                                                      gdm_session_autologin_user_quark);
