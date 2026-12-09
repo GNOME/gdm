@@ -98,6 +98,9 @@ gdm_dbus_setup_private_server (GDBusAuthObserver  *observer,
                                      observer,
                                      NULL,
                                      error);
+    if (server == NULL) {
+        return NULL;
+    }
 
     client_address = g_dbus_server_get_client_address (server);
 
