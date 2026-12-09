@@ -336,7 +336,7 @@ on_username_set (GdmSessionSolarisAuditor *auditor)
     if (passwd_entry != NULL) {
         auditor->uid = passwd_entry->pw_uid;
         auditor->gid = passwd_entry->pw_gid;
-        auditor->username = g_strdup (passwd_entry->pw_name);
+        g_set_str (&auditor->username, passwd_entry->pw_name);
     } else {
         g_clear_pointer (&auditor->username, g_free);
         auditor->uid = (uid_t) -1;
