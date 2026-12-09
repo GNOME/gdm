@@ -458,10 +458,12 @@ register_display_timeout_cb (gpointer user_data)
     State *state = (State *) user_data;
     g_autoptr (GError) error = NULL;
 
+    state->register_display_id = 0;
+
     if (!gdm_dbus_manager_call_register_display_sync (state->display_manager_proxy,
                                                       state->cancellable,
                                                       &error)) {
-        g_warning ("Could not display session: %s", error->message);
+        g_warning ("Could not register display: %s", error->message);
     }
 }
 
