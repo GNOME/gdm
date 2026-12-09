@@ -998,14 +998,8 @@ gdm_client_get_user_verifier_choice_list (GdmClient *client)
 {
     GHashTable *user_verifier_extensions = get_user_verifier_extensions (client);
 
-    if (client->user_verifier_for_reauth != NULL) {
-        user_verifier_extensions = g_object_get_qdata (G_OBJECT (client->user_verifier_for_reauth),
-                                                       gdm_client_user_verifier_extensions_quark ());
-    }
-
-    if (user_verifier_extensions == NULL && client->user_verifier != NULL) {
-        user_verifier_extensions = g_object_get_qdata (G_OBJECT (client->user_verifier),
-                                                       gdm_client_user_verifier_extensions_quark ());
+    if (user_verifier_extensions == NULL) {
+        return NULL;
     }
 
     return g_hash_table_lookup (user_verifier_extensions,
