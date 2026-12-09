@@ -901,8 +901,8 @@ on_vt_changed (GIOChannel             *source,
 
         switch (status) {
         case G_IO_STATUS_ERROR:
-            return G_SOURCE_REMOVE;
         case G_IO_STATUS_EOF:
+            factory->active_vt_watch_id = 0;
             return G_SOURCE_REMOVE;
         case G_IO_STATUS_AGAIN:
             return G_SOURCE_CONTINUE;
@@ -913,6 +913,7 @@ on_vt_changed (GIOChannel             *source,
 
     if ((condition & G_IO_ERR) || (condition & G_IO_HUP)) {
         g_debug ("GdmLocalDisplayFactory: kernel hung up active vt watch");
+        factory->active_vt_watch_id = 0;
         return G_SOURCE_REMOVE;
     }
 
