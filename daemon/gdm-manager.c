@@ -1260,6 +1260,7 @@ get_timed_login_details (GdmManager  *manager,
     res = gdm_settings_direct_get_string (GDM_KEY_TIMED_LOGIN_USER, &username);
     if (res && (username == NULL || username[0] == '\0')) {
         g_clear_pointer (&username, g_free);
+        enabled = FALSE;
         goto out;
     }
 
