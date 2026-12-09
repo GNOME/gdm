@@ -2470,6 +2470,9 @@ out:
     if (error_code != PAM_SUCCESS) {
         gdm_session_worker_uninitialize_pam (worker, error_code);
         worker->session_vt = 0;
+
+        g_clear_fd (&worker->session_tty_fd, NULL);
+
         return FALSE;
     }
 
