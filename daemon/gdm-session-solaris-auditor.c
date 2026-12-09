@@ -27,6 +27,7 @@
 #include "gdm-session-solaris-auditor.h"
 #include "gdm-common.h"
 
+#include <stdlib.h>
 #include <syslog.h>
 #include <security/pam_appl.h>
 #include <pwd.h>
@@ -158,7 +159,7 @@ gdm_session_solaris_auditor_report_login_failure (GdmSessionAuditor *auditor,
     char *display_device;
     adt_session_data_t *ah;         /* Audit session handle     */
     adt_event_data_t *event;      /* Event to generate        */
-    adt_termid_t *tid;        /* Terminal ID for failures */
+    adt_termid_t *tid = NULL; /* Terminal ID for failures */
 
     solaris_auditor = GDM_SESSION_SOLARIS_AUDITOR (auditor);
     g_object_get (G_OBJECT (auditor),
@@ -262,6 +263,7 @@ done:
     (void) adt_end_session (ah);
 
 cleanup:
+    free (tid);
     g_free (hostname);
     g_free (display_device);
 }
