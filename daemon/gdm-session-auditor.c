@@ -27,7 +27,6 @@
 #include "gdm-session-auditor.h"
 
 #include <errno.h>
-#include <string.h>
 #include <unistd.h>
 
 #include <glib.h>
@@ -140,13 +139,7 @@ gdm_session_auditor_set_username (GdmSessionAuditor *auditor,
 
     priv = gdm_session_auditor_get_instance_private (auditor);
 
-    if (username == priv->username) {
-        return;
-    }
-
-    if ((username == NULL || priv->username == NULL) ||
-        strcmp (username, priv->username) != 0) {
-        priv->username = g_strdup (username);
+    if (g_set_str (&priv->username, username)) {
         g_object_notify_by_pspec (G_OBJECT (auditor), props[PROP_USERNAME]);
     }
 }
@@ -160,7 +153,7 @@ gdm_session_auditor_set_hostname (GdmSessionAuditor *auditor,
     g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
     priv = gdm_session_auditor_get_instance_private (auditor);
-    priv->hostname = g_strdup (hostname);
+    g_set_str (&priv->hostname, hostname);
 }
 
 static void
@@ -172,7 +165,7 @@ gdm_session_auditor_set_display_device (GdmSessionAuditor *auditor,
     g_return_if_fail (GDM_IS_SESSION_AUDITOR (auditor));
 
     priv = gdm_session_auditor_get_instance_private (auditor);
-    priv->display_device = g_strdup (display_device);
+    g_set_str (&priv->display_device, display_device);
 }
 
 static char *
