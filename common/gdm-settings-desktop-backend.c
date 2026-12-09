@@ -376,6 +376,7 @@ gdm_settings_desktop_backend_finalize (GObject *object)
 
     backend = GDM_SETTINGS_DESKTOP_BACKEND (object);
 
+    g_clear_handle_id (&backend->save_id, g_source_remove);
     save_settings (backend);
     g_key_file_free (backend->key_file);
     g_free (backend->filename);
