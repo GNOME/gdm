@@ -1747,13 +1747,14 @@ toggle_smartcard_settings (const char  *key,
                            GError     **error)
 {
     g_autoptr (GError) local_error = NULL;
+    g_autoptr (GVariant) sunk_value = value ? g_variant_ref_sink (value) : NULL;
 
     /* While this is not strictly needed we also do this for the gdm
      * database so that we keep the values in sync for both profiles */
     if (!write_locked_setting_to_db (GDM_CONFIG_DCONF_DB_NAME,
                                      GSD_SC_SCHEMA,
                                      key,
-                                     value ? g_variant_ref_sink (value) : NULL,
+                                     sunk_value,
                                      &local_error)) {
         g_debug ("Failed to write setting to %s database: %s",
                  GDM_CONFIG_DCONF_DB_NAME,
@@ -1762,7 +1763,7 @@ toggle_smartcard_settings (const char  *key,
 
     return write_locked_system_settings_to_db (GSD_SC_SCHEMA,
                                                key,
-                                               value,
+                                               sunk_value,
                                                error);
 }
 
