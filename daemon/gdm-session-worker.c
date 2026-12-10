@@ -2181,10 +2181,9 @@ gdm_session_worker_start_session (GdmSessionWorker  *worker,
         gboolean has_journald = FALSE, needs_controlling_terminal = FALSE;
         /* Leak the TTY into the session as stdin so that it stays open
          * without any races. */
-        if (worker->session_tty_fd > 0) {
+        if (worker->session_tty_fd >= 0) {
             dup2 (worker->session_tty_fd, STDIN_FILENO);
-            close (worker->session_tty_fd);
-            worker->session_tty_fd = -1;
+            g_clear_fd (&worker->session_tty_fd, NULL);
             needs_controlling_terminal = TRUE;
         } else {
             stdin_fd = open ("/dev/null", O_RDWR);
@@ -2323,10 +2322,7 @@ gdm_session_worker_start_session (GdmSessionWorker  *worker,
         _exit (EXIT_FAILURE);
     }
 
-    if (worker->session_tty_fd > 0) {
-        close (worker->session_tty_fd);
-        worker->session_tty_fd = -1;
-    }
+    g_clear_fd (&worker->session_tty_fd, NULL);
 
     /* If we end up execing again, make sure we don't use the executable context set up
      * by pam_selinux durin pam_open_session
@@ -3446,6 +3442,7 @@ reauthentication_request_free (ReauthenticationRequest *request)
 static void
 gdm_session_worker_init (GdmSessionWorker *worker)
 {
+    worker->session_tty_fd = -1;
     worker->reauthentication_requests = g_hash_table_new_full (NULL,
                                                                NULL,
                                                                NULL,
