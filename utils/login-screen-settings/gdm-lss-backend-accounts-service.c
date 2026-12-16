@@ -10,6 +10,7 @@
 
 #include "gdm-lss-backend-accounts-service.h"
 
+#include "gdm-lss-source-merge.h"
 #include "gdm-lss-source-user.h"
 
 #define ACCOUNTS_BUS_NAME "org.freedesktop.Accounts"
@@ -35,6 +36,7 @@ static const struct {
     const char *property;
 } names[] = {
     { gdm_lss_source_user_get_type, "UserSettings" },
+    { gdm_lss_source_merge_get_type, "MergeSettings" },
     { NULL, NULL },
 };
 
