@@ -18,6 +18,8 @@
 
 #include "gdm-lss-backend-homed.h"
 
+#include "gdm-lss-source-user.h"
+
 #define HOMED_BUS_NAME "org.freedesktop.home1"
 #define HOMED_MANAGER_PATH "/org/freedesktop/home1"
 #define HOMED_MANAGER_IFACE "org.freedesktop.home1.Manager"
@@ -35,6 +37,7 @@ static const struct {
     const char *filename;
     gboolean raw;
 } names[] = {
+    { gdm_lss_source_user_get_type, "gsd-lss-user-settings", FALSE },
     { NULL, NULL, FALSE },
 };
 
