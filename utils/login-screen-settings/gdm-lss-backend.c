@@ -8,6 +8,11 @@
 
 #include "gdm-lss-backend.h"
 
+#include "gdm-lss-backend-accounts-service.h"
+#ifdef HAVE_HOMED
+#include "gdm-lss-backend-homed.h"
+#endif
+
 typedef struct {
     uid_t uid;
 } GdmLssBackendPrivate;
@@ -153,4 +158,51 @@ gdm_lss_backend_fetch (GdmLssBackend  *self,
     }
 
     return g_steal_pointer (&payload);
+}
+
+/**
+ * gdm_lss_backend_new_for_uid:
+ * @uid: user whose published login screen settings are to be fetched
+ * @cancellable: (nullable): a #GCancellable, or %NULL
+ * @error: return location for a #GError, or %NULL
+ *
+ * Resolves the backend for @uid synchronously. When homed support is built in,
+ * tries homed first and falls back to AccountsService only on
+ * org.freedesktop.home1.NoSuchHome or
+ * org.freedesktop.DBus.Error.ServiceUnknown. All other errors propagate.
+ * Without homed support, uses AccountsService directly.
+ *
+ * Returns: (transfer full) (nullable): the backend, or %NULL on error
+ */
+GdmLssBackend *
+gdm_lss_backend_new_for_uid (uid_t          uid,
+                             GCancellable  *cancellable,
+                             GError       **error)
+{
+#ifdef HAVE_HOMED
+    g_autoptr (GError) local_error = NULL;
+    g_autofree char *remote_error = NULL;
+    GdmLssBackendHomed *backend;
+#endif
+
+    g_return_val_if_fail (cancellable == NULL || G_IS_CANCELLABLE (cancellable), NULL);
+    g_return_val_if_fail (error == NULL || *error == NULL, NULL);
+
+#ifdef HAVE_HOMED
+    backend = gdm_lss_backend_homed_new_for_uid (uid, cancellable, &local_error);
+    if (backend != NULL) {
+        return GDM_LSS_BACKEND (backend);
+    }
+
+    remote_error = g_dbus_error_get_remote_error (local_error);
+    if (!g_error_matches (local_error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN) &&
+        g_strcmp0 (remote_error, "org.freedesktop.home1.NoSuchHome") != 0) {
+        g_propagate_error (error, g_steal_pointer (&local_error));
+        return NULL;
+    }
+#endif
+
+    return GDM_LSS_BACKEND (gdm_lss_backend_accounts_service_new_for_uid (uid,
+                                                                          cancellable,
+                                                                          error));
 }
