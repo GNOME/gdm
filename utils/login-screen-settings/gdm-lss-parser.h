@@ -12,6 +12,7 @@ G_BEGIN_DECLS
 
 typedef struct {
     char *name;
+    GVariant *max;
 } GdmLssExposedKey;
 
 #define GDM_TYPE_LSS_PARSER (gdm_lss_parser_get_type ())
