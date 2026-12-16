@@ -24,6 +24,8 @@
 #define HOMED_MANAGER_PATH "/org/freedesktop/home1"
 #define HOMED_MANAGER_IFACE "org.freedesktop.home1.Manager"
 
+#define UID_INVALID ((uid_t) -1)
+
 struct _GdmLssBackendHomed {
     GdmLssBackend parent_instance;
 
@@ -365,4 +367,95 @@ gdm_lss_backend_homed_new_for_uid (uid_t          uid,
     self->connection = g_steal_pointer (&connection);
 
     return g_steal_pointer (&self);
+}
+
+static GVariant *
+list_homes (GDBusConnection  *connection,
+            GCancellable     *cancellable,
+            GError          **error)
+{
+    g_autoptr (GVariant) reply = NULL;
+
+    reply = g_dbus_connection_call_sync (connection,
+                                         HOMED_BUS_NAME,
+                                         HOMED_MANAGER_PATH,
+                                         HOMED_MANAGER_IFACE,
+                                         "ListHomes",
+                                         NULL,
+                                         G_VARIANT_TYPE ("(a(susussso))"),
+                                         G_DBUS_CALL_FLAGS_NONE,
+                                         -1,
+                                         cancellable,
+                                         error);
+    if (reply == NULL) {
+        return NULL;
+    }
+
+    return g_variant_get_child_value (reply, 0);
+}
+
+static GArray *
+homes_to_uids (GVariant *homes)
+{
+    g_autoptr (GArray) uids = NULL;
+    GVariantIter iter;
+    GVariant *entry;
+
+    uids = g_array_new (FALSE, FALSE, sizeof (uid_t));
+    /* a(susussso): user name, UID, state, GID, real name, home directory, shell, object path. */
+    g_variant_iter_init (&iter, homes);
+    while ((entry = g_variant_iter_next_value (&iter)) != NULL) {
+        uint32_t value_uid;
+        uid_t uid;
+
+        g_variant_get_child (entry, 1, "u", &value_uid);
+        g_variant_unref (entry);
+
+        uid = (uid_t) value_uid;
+        if (uid == UID_INVALID) {
+            g_warning ("Homed UID is invalid: %u", value_uid);
+            continue;
+        }
+
+        g_array_append_val (uids, uid);
+    }
+
+    return g_steal_pointer (&uids);
+}
+
+/**
+ * gdm_lss_backend_homed_list_uids:
+ * @cancellable: (nullable): a #GCancellable, or %NULL
+ * @error: return location for a #GError, or %NULL
+ *
+ * Lists the UIDs managed by homed using ListHomes.
+ *
+ * Returns: (transfer full) (element-type uid_t) (nullable): an array of UIDs,
+ *   possibly empty, or %NULL on error
+ */
+GArray *
+gdm_lss_backend_homed_list_uids (GCancellable  *cancellable,
+                                 GError       **error)
+{
+    g_autoptr (GDBusConnection) connection = NULL;
+    g_autoptr (GVariant) homes = NULL;
+
+    g_return_val_if_fail (cancellable == NULL || G_IS_CANCELLABLE (cancellable), NULL);
+    g_return_val_if_fail (error == NULL || *error == NULL, NULL);
+
+    if (g_cancellable_set_error_if_cancelled (cancellable, error)) {
+        return NULL;
+    }
+
+    connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, cancellable, error);
+    if (connection == NULL) {
+        return NULL;
+    }
+
+    homes = list_homes (connection, cancellable, error);
+    if (homes == NULL) {
+        return NULL;
+    }
+
+    return homes_to_uids (homes);
 }

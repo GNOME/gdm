@@ -206,3 +206,165 @@ gdm_lss_backend_new_for_uid (uid_t          uid,
                                                                           cancellable,
                                                                           error));
 }
+
+static int
+compare_uids (gconstpointer a,
+              gconstpointer b)
+{
+    uid_t uid_a;
+    uid_t uid_b;
+
+    uid_a = *(const uid_t *) a;
+    uid_b = *(const uid_t *) b;
+
+    return (uid_a > uid_b) - (uid_a < uid_b);
+}
+
+static void
+sort_and_deduplicate_uids (GArray *uids)
+{
+    uint32_t n_uids;
+
+    g_array_sort (uids, compare_uids);
+    n_uids = 0;
+    for (size_t i = 0; i < uids->len; i++) {
+        uid_t uid;
+
+        uid = g_array_index (uids, uid_t, i);
+        if (n_uids == 0 || uid != g_array_index (uids, uid_t, n_uids - 1)) {
+            g_array_index (uids, uid_t, n_uids++) = uid;
+        }
+    }
+    g_array_set_size (uids, n_uids);
+}
+
+/**
+ * gdm_lss_backend_list_all_uids:
+ * @cancellable: (nullable): a #GCancellable, or %NULL
+ * @error: return location for a #GError, or %NULL
+ *
+ * Collects the union of available AccountsService and homed UIDs, sorted and
+ * de-duplicated, without resolving their backends. Fails only if no user list
+ * could be obtained, or the operation is cancelled.
+ *
+ * Returns: (transfer full) (element-type uid_t) (nullable): the UIDs,
+ *   possibly empty, or %NULL on error
+ */
+GArray *
+gdm_lss_backend_list_all_uids (GCancellable  *cancellable,
+                               GError       **error)
+{
+    g_autoptr (GArray) accounts_uids = NULL;
+    g_autoptr (GArray) homed_uids = NULL;
+    g_autoptr (GArray) uids = NULL;
+    g_autoptr (GError) accounts_error = NULL;
+#ifdef HAVE_HOMED
+    g_autoptr (GError) homed_error = NULL;
+#endif
+
+    g_return_val_if_fail (cancellable == NULL || G_IS_CANCELLABLE (cancellable), NULL);
+    g_return_val_if_fail (error == NULL || *error == NULL, NULL);
+
+    accounts_uids = gdm_lss_backend_accounts_service_list_uids (cancellable, &accounts_error);
+    if (g_error_matches (accounts_error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+        g_propagate_error (error, g_steal_pointer (&accounts_error));
+        return NULL;
+    }
+
+#ifdef HAVE_HOMED
+    homed_uids = gdm_lss_backend_homed_list_uids (cancellable, &homed_error);
+    if (g_error_matches (homed_error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+        g_propagate_error (error, g_steal_pointer (&homed_error));
+        return NULL;
+    }
+#endif
+
+    if (accounts_uids == NULL && homed_uids == NULL) {
+        g_propagate_prefixed_error (error, g_steal_pointer (&accounts_error),
+                                    "Cannot enumerate users: ");
+        return NULL;
+    }
+
+    uids = g_array_new (FALSE, FALSE, sizeof (uid_t));
+    if (accounts_uids != NULL) {
+        g_array_append_vals (uids, accounts_uids->data, accounts_uids->len);
+    } else {
+        g_warning ("Cannot enumerate AccountsService users: %s", accounts_error->message);
+    }
+
+#ifdef HAVE_HOMED
+    if (homed_uids != NULL) {
+        g_array_append_vals (uids, homed_uids->data, homed_uids->len);
+        /* ServiceUnknown means homed is absent at runtime, not a bug; use AccountsService. */
+    } else if (!g_error_matches (homed_error, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN)) {
+        g_warning ("Cannot enumerate homed users: %s", homed_error->message);
+    }
+#endif
+
+    sort_and_deduplicate_uids (uids);
+
+    if (g_cancellable_set_error_if_cancelled (cancellable, error)) {
+        return NULL;
+    }
+
+    return g_steal_pointer (&uids);
+}
+
+/**
+ * gdm_lss_backend_new_for_all_users:
+ * @cancellable: (nullable): a #GCancellable, or %NULL
+ * @error: return location for a #GError, or %NULL
+ *
+ * Collects the union of AccountsService and homed UIDs and resolves each
+ * distinct UID using gdm_lss_backend_new_for_uid(), in ascending order.
+ * An unavailable user list or an unresolvable user does not prevent other
+ * users from contributing. Fails only if no user list could be obtained,
+ * or the operation is cancelled.
+ *
+ * Returns: (transfer full) (element-type GdmLssBackend) (nullable): the backends,
+ *   possibly empty, or %NULL on error
+ */
+GPtrArray *
+gdm_lss_backend_new_for_all_users (GCancellable  *cancellable,
+                                   GError       **error)
+{
+    g_autoptr (GArray) uids = NULL;
+    g_autoptr (GPtrArray) backends = NULL;
+
+    uids = gdm_lss_backend_list_all_uids (cancellable, error);
+    if (uids == NULL) {
+        return NULL;
+    }
+
+    backends = g_ptr_array_new_with_free_func (g_object_unref);
+    for (size_t i = 0; i < uids->len; i++) {
+        g_autoptr (GError) local_error = NULL;
+        GdmLssBackend *backend;
+        uid_t uid;
+
+        if (g_cancellable_set_error_if_cancelled (cancellable, error)) {
+            return NULL;
+        }
+
+        uid = g_array_index (uids, uid_t, i);
+        backend = gdm_lss_backend_new_for_uid (uid, cancellable, &local_error);
+        if (backend == NULL) {
+            if (g_error_matches (local_error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+                g_propagate_error (error, g_steal_pointer (&local_error));
+                return NULL;
+            }
+
+            g_warning ("Cannot resolve login screen settings backend for UID %u: %s",
+                       (uint32_t) uid, local_error->message);
+            continue;
+        }
+
+        g_ptr_array_add (backends, backend);
+    }
+
+    if (g_cancellable_set_error_if_cancelled (cancellable, error)) {
+        return NULL;
+    }
+
+    return g_steal_pointer (&backends);
+}
