@@ -6,6 +6,8 @@
 
 #include "config.h"
 
+#include <gio/gio.h>
+
 #include "gdm-lss-parser.h"
 
 /**
@@ -26,6 +28,7 @@ typedef struct {
     char *schema_id;
     char *key_name;
     char *found_strategy;
+    uint32_t n_exposes;
 } ParserData;
 
 static void
@@ -61,11 +64,40 @@ ensure_exposed_keys (GHashTable *settings,
     return keys;
 }
 
+static gboolean
+is_numeric_type (const GVariantType *type)
+{
+    switch (*g_variant_type_peek_string (type)) {
+    case 'y':
+    case 'n':
+    case 'q':
+    case 'i':
+    case 'u':
+    case 'x':
+    case 't':
+    case 'd':
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+/* Mergeable types are boolean, numeric, or arrays of basic types. */
+static gboolean
+is_mergeable_type (const GVariantType *type)
+{
+    return g_variant_type_equal (type, G_VARIANT_TYPE_BOOLEAN) ||
+           is_numeric_type (type) ||
+           (g_variant_type_is_array (type) &&
+            g_variant_type_is_basic (g_variant_type_element (type)));
+}
+
 static void
 clear_key_data (ParserData *data)
 {
     g_clear_pointer (&data->key_name, g_free);
     g_clear_pointer (&data->found_strategy, g_free);
+    data->n_exposes = 0;
 }
 
 static void
@@ -78,10 +110,66 @@ clear_parser_data (ParserData *data)
 static void
 add_exposed_key (ParserData *data)
 {
+    GSettingsSchemaSource *source;
+    g_autoptr (GSettingsSchema) schema = NULL;
+    g_autoptr (GSettingsSchemaKey) schema_key = NULL;
+    const GVariantType *type;
     GdmLssExposedKey *key;
     GPtrArray *keys;
 
+    if (data->n_exposes == 0) {
+        return;
+    }
+
+    /* Verify only one gdm:expose annotation is present. */
+    if (data->n_exposes != 1) {
+        g_warning ("Ignoring exposure for '%s::%s': expected a single gdm:expose annotation",
+                   data->schema_id, data->key_name);
+        return;
+    }
+
+    if (g_strcmp0 (data->found_strategy, "user") != 0 &&
+        g_strcmp0 (data->found_strategy, "merge") != 0) {
+        g_warning ("Ignoring exposure for '%s::%s': missing or unknown strategy",
+                   data->schema_id, data->key_name);
+        return;
+    }
+
     if (!g_str_equal (data->found_strategy, data->target_strategy)) {
+        return;
+    }
+
+    source = g_settings_schema_source_get_default ();
+    if (source != NULL) {
+        schema = g_settings_schema_source_lookup (source, data->schema_id, TRUE);
+    }
+
+    /* Verify schema_id is installed. */
+    if (schema == NULL) {
+        g_warning ("Ignoring exposure for '%s::%s': schema is not installed",
+                   data->schema_id, data->key_name);
+        return;
+    }
+
+    if (g_settings_schema_get_path (schema) == NULL) {
+        g_warning ("Ignoring exposure for '%s::%s': relocatable schemas are not supported",
+                   data->schema_id, data->key_name);
+        return;
+    }
+
+    /* Verify key_name is installed. */
+    if (!g_settings_schema_has_key (schema, data->key_name)) {
+        g_warning ("Ignoring exposure for '%s::%s': key is not installed",
+                   data->schema_id, data->key_name);
+        return;
+    }
+
+    /* Verify the key type is mergeable if the strategy is "merge". */
+    schema_key = g_settings_schema_get_key (schema, data->key_name);
+    type = g_settings_schema_key_get_value_type (schema_key);
+    if (g_str_equal (data->found_strategy, "merge") && !is_mergeable_type (type)) {
+        g_warning ("Ignoring exposure for '%s::%s': type '%s' is not mergeable",
+                   data->schema_id, data->key_name, g_variant_type_peek_string (type));
         return;
     }
 
@@ -136,6 +224,11 @@ start_element_cb (GMarkupParseContext  *context,
     } else if (depth == 4 &&
                data->key_name != NULL &&
                g_str_equal (element_name, "gdm:expose")) {
+        data->n_exposes++;
+        if (data->n_exposes != 1) {
+            return;
+        }
+
         data->found_strategy = g_strdup (get_attribute (attribute_names,
                                                         attribute_values,
                                                         "strategy"));
@@ -281,6 +374,11 @@ gdm_lss_parser_new (void)
  * and replaced by higher-priority definitions, including definitions without
  * exposed keys. Earlier filenames take precedence within each directory.
  * Unreadable or malformed files are skipped with a warning.
+ *
+ * Exposures must have a single annotation with a known strategy and refer to
+ * an installed key in a non-relocatable schema. The merge strategy additionally
+ * requires a boolean, numeric, or basic-array type. Invalid exposures are
+ * skipped with a warning.
  *
  * Each schema ID maps to a #GPtrArray of #GdmLssExposedKey. Unref the returned
  * table to free the schema IDs, key arrays and key names.
