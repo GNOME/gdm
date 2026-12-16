@@ -20,4 +20,7 @@ GdmLssBackendAccountsService * gdm_lss_backend_accounts_service_new_for_uid (uid
                                                                              GCancellable  *cancellable,
                                                                              GError       **error);
 
+GArray * gdm_lss_backend_accounts_service_list_uids (GCancellable  *cancellable,
+                                                     GError       **error);
+
 G_END_DECLS

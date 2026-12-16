@@ -20,4 +20,7 @@ GdmLssBackendHomed * gdm_lss_backend_homed_new_for_uid (uid_t          uid,
                                                         GCancellable  *cancellable,
                                                         GError       **error);
 
+GArray * gdm_lss_backend_homed_list_uids (GCancellable  *cancellable,
+                                          GError       **error);
+
 G_END_DECLS

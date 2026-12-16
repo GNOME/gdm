@@ -36,4 +36,7 @@ GdmLssBackend * gdm_lss_backend_new_for_uid (uid_t          uid,
                                              GCancellable  *cancellable,
                                              GError       **error);
 
+GPtrArray * gdm_lss_backend_new_for_all_users (GCancellable  *cancellable,
+                                               GError       **error);
+
 G_END_DECLS

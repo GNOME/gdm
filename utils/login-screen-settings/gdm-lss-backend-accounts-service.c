@@ -6,6 +6,8 @@
 
 #include "config.h"
 
+#include <stdint.h>
+
 #include "gdm-lss-backend-accounts-service.h"
 
 #include "gdm-lss-source-user.h"
@@ -13,8 +15,11 @@
 #define ACCOUNTS_BUS_NAME "org.freedesktop.Accounts"
 #define ACCOUNTS_MANAGER_PATH "/org/freedesktop/Accounts"
 #define ACCOUNTS_MANAGER_IFACE "org.freedesktop.Accounts"
+#define ACCOUNTS_USER_IFACE "org.freedesktop.Accounts.User"
 #define DBUS_PROPERTIES_IFACE "org.freedesktop.DBus.Properties"
 #define LOGIN_SCREEN_SETTINGS_IFACE "org.gnome.SettingsDaemon.LoginScreenSettings"
+
+#define UID_INVALID ((uid_t) -1)
 
 struct _GdmLssBackendAccountsService {
     GdmLssBackend parent_instance;
@@ -173,4 +178,130 @@ gdm_lss_backend_accounts_service_new_for_uid (uid_t          uid,
     g_variant_get (reply, "(o)", &self->path);
 
     return g_steal_pointer (&self);
+}
+
+static GVariant *
+list_cached_users (GDBusConnection  *connection,
+                   GCancellable     *cancellable,
+                   GError          **error)
+{
+    g_autoptr (GVariant) reply = NULL;
+
+    reply = g_dbus_connection_call_sync (connection,
+                                         ACCOUNTS_BUS_NAME,
+                                         ACCOUNTS_MANAGER_PATH,
+                                         ACCOUNTS_MANAGER_IFACE,
+                                         "ListCachedUsers",
+                                         NULL,
+                                         G_VARIANT_TYPE ("(ao)"),
+                                         G_DBUS_CALL_FLAGS_NONE,
+                                         -1,
+                                         cancellable,
+                                         error);
+    if (reply == NULL) {
+        return NULL;
+    }
+
+    return g_variant_get_child_value (reply, 0);
+}
+
+static GArray *
+paths_to_uids (GDBusConnection  *connection,
+               GVariant         *paths,
+               GCancellable     *cancellable,
+               GError          **error)
+{
+    g_autoptr (GArray) uids = NULL;
+    GVariantIter iter;
+    const char *path;
+
+    uids = g_array_new (FALSE, FALSE, sizeof (uid_t));
+    g_variant_iter_init (&iter, paths);
+    while (g_variant_iter_next (&iter, "&o", &path)) {
+        g_autoptr (GError) local_error = NULL;
+        g_autoptr (GVariant) property_reply = NULL;
+        g_autoptr (GVariant) value = NULL;
+        uint64_t value_uid;
+        uid_t uid;
+
+        property_reply = g_dbus_connection_call_sync (connection,
+                                                      ACCOUNTS_BUS_NAME,
+                                                      path,
+                                                      DBUS_PROPERTIES_IFACE,
+                                                      "Get",
+                                                      g_variant_new ("(ss)",
+                                                                     ACCOUNTS_USER_IFACE,
+                                                                     "Uid"),
+                                                      G_VARIANT_TYPE ("(v)"),
+                                                      G_DBUS_CALL_FLAGS_NONE,
+                                                      -1,
+                                                      cancellable,
+                                                      &local_error);
+        if (property_reply == NULL) {
+            if (g_error_matches (local_error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+                g_propagate_error (error, g_steal_pointer (&local_error));
+                return NULL;
+            }
+
+            g_warning ("Cannot read AccountsService UID at %s: %s",
+                       path, local_error->message);
+            continue;
+        }
+
+        g_variant_get (property_reply, "(v)", &value);
+        if (!g_variant_is_of_type (value, G_VARIANT_TYPE_UINT64)) {
+            g_warning ("AccountsService UID at %s is not a uint64", path);
+            continue;
+        }
+
+        value_uid = g_variant_get_uint64 (value);
+        if (value_uid >= UID_INVALID) {
+            g_warning ("AccountsService UID at %s is invalid: %" G_GUINT64_FORMAT,
+                       path, value_uid);
+            continue;
+        }
+
+        uid = (uid_t) value_uid;
+        g_array_append_val (uids, uid);
+    }
+
+    return g_steal_pointer (&uids);
+}
+
+/**
+ * gdm_lss_backend_accounts_service_list_uids:
+ * @cancellable: (nullable): a #GCancellable, or %NULL
+ * @error: return location for a #GError, or %NULL
+ *
+ * Lists cached users and reads their Uid properties. Users whose properties
+ * cannot be read are skipped with a warning, except on cancellation.
+ *
+ * Returns: (transfer full) (element-type uid_t) (nullable): an array of UIDs,
+ *   possibly empty, or %NULL on error
+ */
+GArray *
+gdm_lss_backend_accounts_service_list_uids (GCancellable  *cancellable,
+                                            GError       **error)
+{
+    g_autoptr (GDBusConnection) connection = NULL;
+    g_autoptr (GVariant) paths = NULL;
+
+    g_return_val_if_fail (cancellable == NULL || G_IS_CANCELLABLE (cancellable), NULL);
+    g_return_val_if_fail (error == NULL || *error == NULL, NULL);
+
+    if (g_cancellable_set_error_if_cancelled (cancellable, error)) {
+        return NULL;
+    }
+
+    connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, cancellable, error);
+    if (connection == NULL) {
+        return NULL;
+    }
+
+    paths = list_cached_users (connection, cancellable, error);
+    if (paths == NULL) {
+        return NULL;
+    }
+
+    return paths_to_uids (connection, paths, cancellable, error);
 }
