@@ -18,6 +18,7 @@
 
 #include "gdm-lss-backend-homed.h"
 
+#include "gdm-lss-source-merge.h"
 #include "gdm-lss-source-user.h"
 
 #define HOMED_BUS_NAME "org.freedesktop.home1"
@@ -40,6 +41,7 @@ static const struct {
     gboolean raw;
 } names[] = {
     { gdm_lss_source_user_get_type, "gsd-lss-user-settings", FALSE },
+    { gdm_lss_source_merge_get_type, "gsd-lss-merge-settings", FALSE },
     { NULL, NULL, FALSE },
 };
 
