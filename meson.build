@@ -86,6 +86,8 @@ else
   greeter_uid_max = 60705
 endif
 
+have_homed = logind_provider == 'systemd' and json_glib.found()
+
 nologin_program = find_program('nologin', required: false)
 nologin_path = nologin_program.found()? nologin_program.path() : '/sbin/nologin'
 
@@ -196,6 +198,7 @@ conf.set_quoted('DISTRO', distro)
 conf.set_quoted('DCONF_SYSCONFIG', dconf_sysconfig)
 conf.set_quoted('DCONF_PROFILES_PATH', dconf_profiles_path)
 conf.set_quoted('GDMCONFDIR', gdmconfdir)
+conf.set_quoted('GDM_LSS_MONITORS_PATH', gdm_prefix / get_option('sysconfdir') / 'xdg' / 'monitors.xml')
 conf.set_quoted('GDM_DATADIR', gdm_prefix / gdm_datadir)
 conf.set_quoted('GDM_PRIVATE_DBUS_DIR', gdm_private_dbus_dir)
 conf.set_quoted('GDM_RUN_DIR', gdm_run_dir)
@@ -222,6 +225,7 @@ conf.set('HAVE_LOGWTMP', cc.has_function('logwtmp', args: '-lutil'))
 conf.set('HAVE_PAM_SYSLOG', have_pam_syslog)
 conf.set('HAVE_EXPLICIT_BZERO', cc.has_function('explicit_bzero'))
 conf.set('HAVE_KEYUTILS', keyutils_dep.found())
+conf.set('HAVE_HOMED', have_homed)
 conf.set('SUPPORTS_PAM_EXTENSIONS', pam_extensions_supported)
 conf.set('HAVE_SELINUX', libselinux_dep.found())
 conf.set('ENABLE_SYSTEMD_JOURNAL', get_option('systemd-journal'))
