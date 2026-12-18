@@ -1,0 +1,32 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node name="/org/gnome/DisplayManager/LoginScreenSettings">
+  <interface name="org.gnome.DisplayManager.LoginScreenSettings">
+    <!--
+      User:
+
+      The UID whose settings are applied to the login screen, or 65534 if
+      no user is selected.
+    -->
+    <property name="User" type="u" access="read"/>
+
+    <!--
+      SetUser:
+      @uid: The UID whose settings should be applied to the login screen.
+
+      Persists the selected user and synchronizes settings. Requires
+      org.gnome.displayManager.loginscreensettings.configure authorization.
+    -->
+    <method name="SetUser">
+      <arg name="uid" direction="in" type="u"/>
+    </method>
+
+    <!--
+      Sync:
+
+      Re-reads published settings and applies them to the login screen.
+      Takes no settings from the caller and requires no authorization.
+    -->
+    <method name="Sync"/>
+  </interface>
+</node>
