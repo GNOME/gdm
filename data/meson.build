@@ -128,6 +128,19 @@ if default_pam_config == 'redhat'
 endif
 
 # DBus service files
+configure_file(
+  input: 'org.gnome.DisplayManager.LoginScreenSettings.service.in',
+  output: '@BASENAME@',
+  configuration: {
+    'libexecdir': gdm_prefix / get_option('libexecdir'),
+  },
+  install_dir: get_option('datadir') / 'dbus-1' / 'system-services',
+)
+install_data(
+  'org.gnome.DisplayManager.LoginScreenSettings.conf',
+  install_dir: dbus_sys_dir,
+)
+
 service_config = configuration_data()
 service_config.set('sbindir', gdm_prefix / get_option('sbindir'))
 service_config.set('GDM_INITIAL_VT', get_option('initial-vt'))
@@ -160,6 +173,18 @@ if systemduserunitdir != 'no'
 endif
 
 if systemdsystemunitdir != 'no'
+  configure_file(
+    input: 'gdm-login-screen-settings.service.in',
+    output: '@BASENAME@',
+    configuration: {
+      'libexecdir': gdm_prefix / get_option('libexecdir'),
+      'gdmconfdir': gdmconfdir,
+      'dconf_db_dir': dconf_sysconfig / 'dconf' / 'db',
+      'sysconfdir': gdm_prefix / get_option('sysconfdir'),
+    },
+    install_dir: systemd_systemunitdir,
+  )
+
   configure_file(
     input: 'gdm.service.in',
     output: '@BASENAME@',

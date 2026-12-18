@@ -52,3 +52,5 @@ if distro != 'none'
     install_dir: get_option('libexecdir'),
   )
 endif
+
+subdir('login-screen-settings')

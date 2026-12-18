@@ -1,0 +1,33 @@
+[Unit]
+Description=GDM Login Screen Settings Service
+
+[Service]
+Type=dbus
+BusName=org.gnome.DisplayManager.LoginScreenSettings
+ExecStart=@libexecdir@/gdm-login-screen-settings
+
+# Security hardening
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+# Allow atomic replacement of the selection and greeter configuration files
+ReadWritePaths=@gdmconfdir@ @dconf_db_dir@ -@sysconfdir@/xdg
