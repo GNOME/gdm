@@ -10,6 +10,7 @@
 
 #include "gdm-lss-backend-accounts-service.h"
 
+#include "gdm-lss-source-file.h"
 #include "gdm-lss-source-merge.h"
 #include "gdm-lss-source-user.h"
 
@@ -37,6 +38,7 @@ static const struct {
 } names[] = {
     { gdm_lss_source_user_get_type, "UserSettings" },
     { gdm_lss_source_merge_get_type, "MergeSettings" },
+    { gdm_lss_source_monitors_get_type, "Monitors" },
     { NULL, NULL },
 };
 

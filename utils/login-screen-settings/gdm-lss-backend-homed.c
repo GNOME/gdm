@@ -18,6 +18,7 @@
 
 #include "gdm-lss-backend-homed.h"
 
+#include "gdm-lss-source-file.h"
 #include "gdm-lss-source-merge.h"
 #include "gdm-lss-source-user.h"
 
@@ -42,6 +43,7 @@ static const struct {
 } names[] = {
     { gdm_lss_source_user_get_type, "gsd-lss-user-settings", FALSE },
     { gdm_lss_source_merge_get_type, "gsd-lss-merge-settings", FALSE },
+    { gdm_lss_source_monitors_get_type, "gsd-lss-monitors.xml", TRUE },
     { NULL, NULL, FALSE },
 };
 
