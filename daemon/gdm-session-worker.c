@@ -2468,6 +2468,9 @@ gdm_session_worker_open_session (GdmSessionWorker  *worker,
     session_id = gdm_session_worker_get_environment_variable (worker, "XDG_SESSION_ID");
 
     if (session_id != NULL) {
+        if (worker->session_id_of_caller != NULL) {
+            gdm_session_worker_set_environment_variable (worker, GDM_AUTH_SESSION_ID, session_id);
+        }
         g_free (worker->session_id);
         worker->session_id = g_steal_pointer (&session_id);
     }
