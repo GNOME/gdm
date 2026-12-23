@@ -44,6 +44,10 @@ static void gdm_remote_display_factory_class_init (GdmRemoteDisplayFactoryClass 
 static void gdm_remote_display_factory_init (GdmRemoteDisplayFactory *factory);
 static void gdm_remote_display_factory_finalize (GObject *object);
 
+static void complete_invocation_when_exported (GdmRemoteDisplayFactory *factory,
+                                               GdmDisplay              *display,
+                                               GDBusMethodInvocation   *invocation);
+
 static gpointer remote_display_factory_object = NULL;
 
 G_DEFINE_TYPE (GdmRemoteDisplayFactory, gdm_remote_display_factory, GDM_TYPE_DISPLAY_FACTORY)
@@ -130,10 +134,6 @@ typedef struct
     GdmRemoteDisplayFactory *factory;
     char                    *remote_id;
 } PendingCreateDisplay;
-
-static void complete_invocation_when_exported (GdmRemoteDisplayFactory *factory,
-                                               GdmDisplay              *display,
-                                               GDBusMethodInvocation   *invocation);
 
 static void
 pending_create_display_free (PendingCreateDisplay *pending)
